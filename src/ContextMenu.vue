@@ -1,30 +1,30 @@
 <script lang="ts">
 export interface MenuItem {
-  label: string;
-  shortcut?: string;
-  danger?: boolean;
-  action: () => void;
+  label: string
+  shortcut?: string
+  danger?: boolean
+  action: () => void
 }
 
 export interface MenuRequest {
-  x: number;
-  y: number;
-  items: MenuItem[];
+  x: number
+  y: number
+  items: MenuItem[]
 }
 </script>
 
 <script setup lang="ts">
-import { onMounted, useTemplateRef } from "vue";
+import { onMounted, useTemplateRef } from 'vue'
 
-defineProps<{ request: MenuRequest }>();
-const emit = defineEmits<{ close: [] }>();
-const root = useTemplateRef("root");
+defineProps<{ request: MenuRequest }>()
+const emit = defineEmits<{ close: [] }>()
+const root = useTemplateRef('root')
 
-onMounted(() => root.value?.focus());
+onMounted(() => root.value?.focus())
 
 function run(item: MenuItem) {
-  emit("close");
-  item.action();
+  emit('close')
+  item.action()
 }
 </script>
 

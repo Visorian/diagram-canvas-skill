@@ -1,8 +1,8 @@
 // The diagram library without Vue, a DOM or Node: the text format, the grid layouts, comparisons and
 // the scene geometry for read-only views. Copy this folder into another app (see docs/library.md);
 // `autoLayout` in layout.ts also lays out flows without groups, which needs @dagrejs/dagre.
-export { compare, type Change, type Comparison } from "./compare";
-export { labelWidth } from "./connections";
+export { compare, type Change, type Comparison } from './compare'
+export { labelWidth } from './connections'
 export {
   edgeId,
   kinds,
@@ -14,7 +14,7 @@ export {
   type Kind,
   type Layout,
   type Position,
-} from "./format";
+} from './format'
 export {
   architectureGrid,
   flowGrid,
@@ -25,7 +25,7 @@ export {
   type Box,
   type Connection,
   type Extra,
-} from "./grid";
+} from './grid'
 export {
   compareVersions,
   labelHeight,
@@ -40,4 +40,4 @@ export {
   type SceneEdge,
   type SceneOptions,
   type VersionComparison,
-} from "./scene";
+} from './scene'

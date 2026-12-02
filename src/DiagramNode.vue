@@ -1,25 +1,24 @@
 <script lang="ts">
-import type { Change } from "./diagram/compare";
-import type { DiagramNode } from "./diagram/format";
+import type { Change } from './diagram/compare'
+import type { DiagramNode } from './diagram/format'
 
 export interface NodeData extends DiagramNode {
-  marked: boolean;
-  questions: number;
-  notes: number;
+  marked: boolean
+  questions: number
+  notes: number
   // Against the compared version, while comparing.
-  change?: Change;
+  change?: Change
 }
 </script>
 
 <script setup lang="ts">
-import { Handle, Position, type NodeProps } from "@vue-flow/core";
-import KindIcon from "./KindIcon.vue";
-import { changeStyles } from "./changes";
-import { kindStyles } from "./kinds";
+import { changeStyles } from './changes'
+import KindIcon from './KindIcon.vue'
+import { kindStyles } from './kinds'
 
-defineProps<NodeProps<NodeData>>();
+defineProps<{ data: NodeData; selected?: boolean }>()
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
 </script>
 
 <template>
@@ -35,7 +34,6 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
       data.marked && 'outline-4 outline-solid outline-offset-4 outline-amber-400',
     ]"
   >
-    <Handle type="target" :position="Position.Top" />
     <KindIcon :kind="data.kind" />
     <span class="grid min-w-0">
       <span
@@ -60,15 +58,14 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
             class="mr-1 inline-block size-1.5 rounded-full bg-[#d55300] align-middle dark:bg-[#ff6900]"
           />
           <span class="font-medium text-[#ae3f00] dark:text-[#ff6900]">{{
-            plural(data.questions, "question")
+            plural(data.questions, 'question')
           }}</span>
         </template>
         <template v-if="data.notes > 0">
           <template v-if="data.kind !== 'service' || data.questions > 0"> · </template>
-          {{ plural(data.notes, "note") }}
+          {{ plural(data.notes, 'note') }}
         </template>
       </span>
     </span>
-    <Handle type="source" :position="Position.Bottom" />
   </div>
 </template>

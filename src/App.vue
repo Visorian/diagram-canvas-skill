@@ -2,21 +2,6 @@
 // `generic` makes vue-tsc type this SFC as a functional component that createVaporApp accepts
 // https://github.com/vuejs/language-tools/issues/5496
 import {
-  MarkerType,
-  VueFlow,
-  getRectOfNodes,
-  getTransformForBounds,
-  type Connection,
-  type Edge,
-  type EdgeMouseEvent,
-  type Node,
-  type NodeDragEvent,
-  type NodeMouseEvent,
-  type VueFlowStore,
-} from "@vue-flow/core";
-import "@vue-flow/core/dist/style.css";
-import "@vue-flow/core/dist/theme-default.css";
-import {
   computed,
   nextTick,
   onMounted,
@@ -26,76 +11,84 @@ import {
   shallowRef,
   useTemplateRef,
   watch,
-} from "vue";
-import CanvasPrompt, { type PromptRequest } from "./CanvasPrompt.vue";
-import ContextMenu, { type MenuItem, type MenuRequest } from "./ContextMenu.vue";
-import DiagramEdgeView from "./DiagramEdge.vue";
-import DiagramGroupView from "./DiagramGroup.vue";
-import DiagramTimeline from "./DiagramTimeline.vue";
-import DiagramNodeView from "./DiagramNode.vue";
-import CanvasLegend from "./CanvasLegend.vue";
-import HelpPopover from "./HelpPopover.vue";
-import NoteComposer from "./NoteComposer.vue";
-import NoteItem from "./NoteItem.vue";
-import SelectMenu from "./SelectMenu.vue";
-import { tagOption, tagsKey } from "./TagSelect.vue";
-import { kindStyles } from "./kinds";
-import type { Change } from "./diagram/compare";
-import {
-  edgeId,
-  kinds,
-  parseDiagram,
-  type Diagram,
-  type DiagramEdge,
-  type DiagramNode,
-  type Position,
-  type Version,
-  type VersionFiles,
-} from "./diagram/format";
-import { autoLayout, groupBoxes, nodeSize, type AutoLayout } from "./diagram/layout";
-import { parseNotes, type Note } from "./diagram/notes";
-import { compareVersions, legendMarks, scene } from "./diagram/scene";
-import { useDiagram } from "./diagram/useDiagram";
-import { embedded, readOnly } from "./mode";
-import { useTheme } from "./theme";
+} from 'vue'
 
-interface Point {
-  x: number;
-  y: number;
-}
+import CanvasLegend from './CanvasLegend.vue'
+import CanvasPrompt from './CanvasPrompt.vue'
+import type { PromptRequest } from './CanvasPrompt.vue'
+import ContextMenu from './ContextMenu.vue'
+import type { MenuItem, MenuRequest } from './ContextMenu.vue'
+import type { Change } from './diagram/compare'
+import { edgeId, kinds, parseDiagram } from './diagram/format'
+import type {
+  Diagram,
+  DiagramEdge,
+  DiagramNode,
+  Position,
+  Version,
+  VersionFiles,
+} from './diagram/format'
+import { autoLayout, groupBoxes, nodeSize } from './diagram/layout'
+import type { AutoLayout } from './diagram/layout'
+import { parseNotes } from './diagram/notes'
+import type { Note } from './diagram/notes'
+import { compareVersions, legendMarks, scene } from './diagram/scene'
+import { useDiagram } from './diagram/useDiagram'
+import DiagramGroupView from './DiagramGroup.vue'
+import type { GroupData } from './DiagramGroup.vue'
+import DiagramNodeView from './DiagramNode.vue'
+import type { NodeData } from './DiagramNode.vue'
+import DiagramTimeline from './DiagramTimeline.vue'
+import { routeEdge } from './edgeRoute'
+import type { EdgeData } from './edgeRoute'
+import FlowCanvas from './flow/FlowCanvas.vue'
+import type { FlowApi, FlowEdge, FlowNode, Point } from './flow/types'
+import HelpPopover from './HelpPopover.vue'
+import { kindStyles } from './kinds'
+import { embedded, readOnly } from './mode'
+import NoteComposer from './NoteComposer.vue'
+import NoteItem from './NoteItem.vue'
+import SelectMenu from './SelectMenu.vue'
+import { tagOption, tagsKey } from './TagSelect.vue'
+import { useTheme } from './theme'
 
-const { names, files, diagram, layout, open, apply, load, versions, versionAt, peek } =
-  useDiagram();
+type CanvasNode =
+  | (FlowNode<NodeData> & { type: 'diagram' })
+  | (FlowNode<GroupData> & { type: 'group' })
+  | (FlowNode<undefined> & { type: 'timeline' })
+
+const { names, files, diagram, layout, open, apply, load, versions, versionAt, peek } = useDiagram()
 provide(
   tagsKey,
   computed(() => diagram.value.tags),
-);
-const { dark, toggle: toggleTheme } = useTheme();
+)
+const { dark, toggle: toggleTheme } = useTheme()
 
 // Below `md` the sidebar is a bottom sheet over the canvas, closed by default.
-const small = matchMedia("(max-width: 767px)");
-const storedSidebar = localStorage.getItem("sidebar");
-const sidebarOpen = ref(storedSidebar ? storedSidebar === "open" : !small.matches);
+const small = matchMedia('(max-width: 767px)')
+const storedSidebar = localStorage.getItem('sidebar')
+const sidebarOpen = ref(storedSidebar ? storedSidebar === 'open' : !small.matches)
 function setSidebar(visible: boolean) {
-  sidebarOpen.value = visible;
-  localStorage.setItem("sidebar", visible ? "open" : "closed");
+  sidebarOpen.value = visible
+  localStorage.setItem('sidebar', visible ? 'open' : 'closed')
 }
 // `leaders` holds where the labels a comparison sets off their connections meet them.
-const auto = shallowRef<{ name: string; leaders?: Record<string, number> } & AutoLayout>();
-const selection = ref<string>();
-const flow = shallowRef<VueFlowStore>();
-const canvas = useTemplateRef("canvas");
-const fileInput = useTemplateRef("fileInput");
-const sidebar = useTemplateRef("sidebar");
-const sidebarWidth = ref(320);
+const auto = shallowRef<{ name: string; leaders?: Record<string, number> } & AutoLayout>()
+const selection = ref<string>()
+const flow = shallowRef<FlowApi>()
+const canvas = useTemplateRef('canvas')
+const fileInput = useTemplateRef('fileInput')
+const sidebar = useTemplateRef('sidebar')
+const sidebarWidth = ref(320)
 
 function resizeSidebar(width: number) {
-  sidebarWidth.value = Math.max(256, Math.min(640, width));
+  sidebarWidth.value = Math.max(256, Math.min(640, width))
 }
 
 function onResizeStart(event: PointerEvent) {
-  if (event.button === 0 && event.currentTarget instanceof Element)
-    event.currentTarget.setPointerCapture(event.pointerId);
+  if (event.button === 0 && event.currentTarget instanceof Element) {
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
 }
 
 function onResizeMove(event: PointerEvent) {
@@ -103,116 +96,125 @@ function onResizeMove(event: PointerEvent) {
     event.currentTarget instanceof Element &&
     event.currentTarget.hasPointerCapture(event.pointerId) &&
     sidebar.value
-  )
-    resizeSidebar(sidebar.value.getBoundingClientRect().right - event.clientX);
+  ) {
+    resizeSidebar(sidebar.value.getBoundingClientRect().right - event.clientX)
+  }
 }
 
-const prompt = shallowRef<PromptRequest>();
-const menu = shallowRef<MenuRequest>();
+const prompt = shallowRef<PromptRequest>()
+const menu = shallowRef<MenuRequest>()
 // Remounts the prompt for every request so it starts with fresh text.
-const promptKey = ref(0);
+const promptKey = ref(0)
 // Last pointer position over the canvas, used to place prompts opened by keyboard.
-let pointer: Point = { x: 0, y: 0 };
+let pointer: Point = { x: 0, y: 0 }
 
 // On small screens, tapping an element opens the sheet and keeps the element visible above it.
 // Waits out a possible double tap first, which opens the note prompt instead of the sheet.
-let sheetTimer: ReturnType<typeof setTimeout> | undefined;
+let sheetTimer: ReturnType<typeof setTimeout> | undefined
 watch(selection, (target) => {
-  sidebar.value?.scrollTo({ top: 0 });
-  clearTimeout(sheetTimer);
-  if (!target || !small.matches) return;
+  sidebar.value?.scrollTo({ top: 0 })
+  clearTimeout(sheetTimer)
+  if (!target || !small.matches) {
+    return
+  }
   sheetTimer = setTimeout(async () => {
-    sidebarOpen.value = true;
-    await nextTick();
-    revealAboveSheet(target);
-  }, 350);
-});
+    sidebarOpen.value = true
+    await nextTick()
+    revealAboveSheet(target)
+  }, 350)
+})
 
 // Mobile sheet: half or full height; the grab bar drags it (down closes, up expands).
-const sheetFull = ref(false);
-const sheetOffset = ref(0);
-let dragStart: number | undefined;
+const sheetFull = ref(false)
+const sheetOffset = ref(0)
+let dragStart: number | undefined
 
 function onGrabStart(event: PointerEvent) {
-  if (event.target instanceof Element && event.target.closest("button")) return;
-  dragStart = event.clientY;
-  if (event.currentTarget instanceof Element)
-    event.currentTarget.setPointerCapture(event.pointerId);
+  if (event.target instanceof Element && event.target.closest('button')) {
+    return
+  }
+  dragStart = event.clientY
+  if (event.currentTarget instanceof Element) {
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
 }
 
 function onGrabMove(event: PointerEvent) {
-  if (dragStart !== undefined) sheetOffset.value = event.clientY - dragStart;
+  if (dragStart !== undefined) {
+    sheetOffset.value = event.clientY - dragStart
+  }
 }
 
 function onGrabEnd() {
-  if (dragStart === undefined) return;
-  const offset = sheetOffset.value;
-  dragStart = undefined;
-  sheetOffset.value = 0;
+  if (dragStart === undefined) {
+    return
+  }
+  const offset = sheetOffset.value
+  dragStart = undefined
+  sheetOffset.value = 0
   if (offset > 80) {
-    if (sheetFull.value) sheetFull.value = false;
-    else setSidebar(false);
-  } else if (offset < -60) sheetFull.value = true;
-}
-
-function revealAboveSheet(target: string) {
-  const store = flow.value;
-  const node = store?.findNode(findEdge(target)?.source ?? target);
-  const sheetTop = sidebar.value?.getBoundingClientRect().top;
-  if (!store || !node || sheetTop === undefined) return;
-  const element = canvas.value?.querySelector(`.vue-flow__node[data-id="${node.id}"]`);
-  const rect = element?.getBoundingClientRect();
-  if (rect && rect.top >= 0 && rect.bottom <= sheetTop) return;
-  following = false;
-  const zoom = Math.max(store.viewport.value.zoom, 0.8);
-  const sheetHeight = window.innerHeight - sheetTop;
-  void store.setCenter(
-    node.position.x + node.dimensions.width / 2,
-    node.position.y + node.dimensions.height / 2 + sheetHeight / 2 / zoom,
-    { zoom, duration: 300 },
-  );
+    if (sheetFull.value) {
+      sheetFull.value = false
+    } else {
+      setSidebar(false)
+    }
+  } else if (offset < -60) {
+    sheetFull.value = true
+  }
 }
 
 // Comparing with another version: another diagram of the folder, such as a second plan, or an
 // earlier state from the git history. The canvas lays out both as one and shows them in turn, the
 // current one with what differs highlighted. It only reads meanwhile.
-const compareRef = ref(new URLSearchParams(location.search).get("compare") ?? "");
-const versionList = shallowRef<Version[]>([]);
-const otherFiles = shallowRef<VersionFiles>();
-const showOther = ref(false);
+const compareRef = ref(new URLSearchParams(location.search).get('compare') ?? '')
+const versionList = shallowRef<Version[]>([])
+const otherFiles = shallowRef<VersionFiles>()
+const showOther = ref(false)
 watch(
   () => files.value?.name,
   async (name, previous) => {
-    if (previous !== undefined && name !== previous) compareRef.value = "";
-    versionList.value = name ? await versions(name).catch(() => []) : [];
+    if (previous !== undefined && name !== previous) {
+      compareRef.value = ''
+    }
+    versionList.value = name ? await versions(name).catch(() => []) : []
   },
   { immediate: true },
-);
+)
 // Another diagram wins over a commit of the same name.
 const isDiagram = (version: string) =>
-  version !== files.value?.name && names.value.includes(version);
-let loadingVersion = 0;
+  version !== files.value?.name && names.value.includes(version)
+// A version that can't be loaded shows no comparison.
+async function otherVersion(version: string, name: string): Promise<VersionFiles | undefined> {
+  let other: VersionFiles | undefined
+  try {
+    other = await (isDiagram(version) ? peek(version) : versionAt(name, version))
+  } catch {
+    // Leaves `other` unset.
+  }
+  return other
+}
+let loadingVersion = 0
 watch(
   [compareRef, () => files.value?.name],
   async ([version, name]) => {
-    const request = ++loadingVersion;
-    showOther.value = false;
-    const other =
-      !version || !name
-        ? undefined
-        : await (isDiagram(version) ? peek(version) : versionAt(name, version)).catch(
-            () => undefined,
-          );
-    if (request !== loadingVersion) return;
-    otherFiles.value = other;
-    const url = new URL(location.href);
-    if (version) url.searchParams.set("compare", version);
-    else url.searchParams.delete("compare");
-    history.replaceState(null, "", url);
+    const request = ++loadingVersion
+    showOther.value = false
+    const other = version && name ? await otherVersion(version, name) : undefined
+    if (request !== loadingVersion) {
+      return
+    }
+    otherFiles.value = other
+    const url = new URL(location.href)
+    if (version) {
+      url.searchParams.set('compare', version)
+    } else {
+      url.searchParams.delete('compare')
+    }
+    history.replaceState(null, '', url)
   },
   { immediate: true },
-);
-const otherDiagram = computed(() => otherFiles.value && parseDiagram(otherFiles.value.source));
+)
+const otherDiagram = computed(() => otherFiles.value && parseDiagram(otherFiles.value.source))
 const comparison = computed(
   () =>
     otherFiles.value &&
@@ -221,22 +223,24 @@ const comparison = computed(
       { diagram: otherDiagram.value, layout: otherFiles.value.layout },
       { diagram: diagram.value, layout: layout.value },
     ),
-);
+)
 // What the canvas lays out, what it shows of it, and where nodes are pinned.
-const laidOut = computed(() => comparison.value?.union ?? diagram.value);
+const laidOut = computed(() => comparison.value?.union ?? diagram.value)
 const shown = computed(() =>
   showOther.value && otherDiagram.value ? otherDiagram.value : laidOut.value,
-);
-const pins = computed(() => comparison.value?.layout ?? layout.value);
+)
+const pins = computed(() => comparison.value?.layout ?? layout.value)
 const changeOf = (id: string): Change | undefined =>
-  showOther.value ? undefined : comparison.value?.changes.get(id);
+  showOther.value ? undefined : comparison.value?.changes.get(id)
 const changeCounts = computed(() => {
-  const counts = { added: 0, changed: 0, removed: 0 };
-  for (const change of comparison.value?.changes.values() ?? []) counts[change]++;
-  return counts;
-});
+  const counts = { added: 0, changed: 0, removed: 0 }
+  for (const change of comparison.value?.changes.values() ?? []) {
+    counts[change]++
+  }
+  return counts
+})
 const versionOptions = computed(() => [
-  { value: "", label: "No comparison" },
+  { value: '', label: 'No comparison' },
   ...names.value.filter(isDiagram).map((name) => ({ value: name, label: `Diagram · ${name}` })),
   ...versionList.value.map((version) => ({
     value: version.ref,
@@ -248,23 +252,23 @@ const versionOptions = computed(() => [
   !versionList.value.some((version) => version.ref === compareRef.value)
     ? [{ value: compareRef.value, label: compareRef.value }]
     : []),
-]);
+])
 const otherName = computed(() =>
   isDiagram(compareRef.value) ? compareRef.value : compareRef.value.slice(0, 7),
-);
+)
 const legend = computed(() =>
   legendMarks(shown.value, showOther.value ? undefined : comparison.value?.changes),
-);
+)
 // The canvas doesn't edit while it shows a comparison.
-const locked = computed(() => readOnly || comparison.value !== undefined);
+const locked = computed(() => readOnly || comparison.value !== undefined)
 // Both versions together take other room than one, so the view fits again once they're drawn.
 watch(
   () => comparison.value !== undefined,
   async () => {
-    await nextTick();
-    requestAnimationFrame(() => fit(300));
+    await nextTick()
+    requestAnimationFrame(() => fit(300))
   },
-);
+)
 
 // Edits move nothing, so the auto layout runs only when the graph structure changes, not on label
 // edits or moves. A comparison is only read: its grid makes room for the labels, which keep room for
@@ -279,647 +283,732 @@ const structure = computed(() =>
       ? [laidOut.value.edges.map((edge) => edge.label), [...comparison.value.reserved]]
       : [],
   ]),
-);
+)
 function layOut(graph: Diagram) {
-  const plain = autoLayout(graph);
-  const reserved = comparison.value?.reserved;
-  if (!reserved || !plain.channels) return plain;
+  const plain = autoLayout(graph)
+  const reserved = comparison.value?.reserved
+  if (!reserved || !plain.channels) {
+    return plain
+  }
   const laid = scene(graph, (extra) => autoLayout(graph, extra), {
     reserved,
     labelLimit: Number.POSITIVE_INFINITY,
-  });
-  const connections = { ...laid.layout.connections };
-  const leaders: Record<string, number> = {};
+  })
+  const connections = { ...laid.layout.connections }
+  const leaders: Record<string, number> = {}
   for (const { id, label } of laid.edges) {
-    const connection = connections[id];
-    if (!label || !connection) continue;
-    connections[id] = { ...connection, label: label.at };
-    if (label.routeY !== label.at[1]) leaders[id] = label.routeY;
+    const connection = connections[id]
+    if (!label || !connection) {
+      continue
+    }
+    connections[id] = { ...connection, label: label.at }
+    if (label.routeY !== label.at[1]) {
+      leaders[id] = label.routeY
+    }
   }
-  return { ...laid.layout, connections, leaders };
+  return { ...laid.layout, connections, leaders }
 }
 watch(
   [structure, () => files.value?.name],
   ([, name]) => {
-    if (name) auto.value = { name, ...layOut(laidOut.value) };
+    if (name) {
+      auto.value = { name, ...layOut(laidOut.value) }
+    }
   },
   { immediate: true },
-);
+)
 
 // The view fits the diagram, at most at 100%, into the canvas above the sheet that may cover it,
-// and fits again whenever either changes size, until the user moves the view. Vue Flow fits only
-// once on its own and up to 200%, so a new canvas stays hidden until it fits here.
-let following = true;
-const fitted = ref(false);
+// and fits again whenever either changes size or nodes come or go, until the user moves the view.
+// A new canvas stays hidden until it fits.
+let following = true
+const fitted = ref(false)
 watch(
   () => files.value?.name,
   () => (fitted.value = false),
-);
-function onInit(store: VueFlowStore) {
-  flow.value = store;
-  fit();
-  fitted.value = true;
+)
+function onInit(api: FlowApi) {
+  flow.value = api
+  fit()
+  fitted.value = true
 }
 function fit(duration = 0) {
-  following = true;
-  const store = flow.value;
-  const rect = canvas.value?.getBoundingClientRect();
-  const nodes = store?.getNodes.value ?? [];
-  if (!store || !rect || nodes.length === 0) return;
+  following = true
+  const rect = canvas.value?.getBoundingClientRect()
+  if (!flow.value || !rect) {
+    return
+  }
   const sheetTop =
-    small.matches && sidebarOpen.value ? sidebar.value?.getBoundingClientRect().top : undefined;
-  const height = Math.min(rect.bottom, sheetTop ?? rect.bottom) - rect.top;
-  if (rect.width <= 0 || height <= 0) return;
-  const viewport = getTransformForBounds(
-    getRectOfNodes(nodes),
-    rect.width,
-    height,
-    store.minZoom.value,
-    1,
-    0.1,
-  );
-  void store.setViewport(viewport, { duration });
+    small.matches && sidebarOpen.value ? sidebar.value?.getBoundingClientRect().top : undefined
+  const height = Math.min(rect.bottom, sheetTop ?? rect.bottom) - rect.top
+  if (rect.width <= 0 || height <= 0) {
+    return
+  }
+  flow.value.fitView({ padding: 0.1, maxZoom: 1, height, duration })
 }
 const resized = new ResizeObserver(() => {
-  if (following) fit();
-});
+  if (following) {
+    fit()
+  }
+})
 onMounted(() => {
-  for (const element of [canvas.value, sidebar.value]) if (element) resized.observe(element);
-});
-onUnmounted(() => resized.disconnect());
+  for (const element of [canvas.value, sidebar.value]) {
+    if (element) {
+      resized.observe(element)
+    }
+  }
+})
+onUnmounted(() => resized.disconnect())
 
-const notes = computed(() => parseNotes(files.value?.notes ?? ""));
-const marks = computed(() => new Set(files.value?.marks));
-const isOpen = (note: Note) => note.kind === "question" && !note.done;
-const tagFilter = ref("");
+const notes = computed(() => parseNotes(files.value?.notes ?? ''))
+const marks = computed(() => new Set(files.value?.marks))
+const isOpen = (note: Note) => note.kind === 'question' && !note.done
+const tagFilter = ref('')
 const tagOptions = computed(() => [
-  { value: "", label: "All tags" },
-  { value: "#", label: "Untagged" },
+  { value: '', label: 'All tags' },
+  { value: '#', label: 'Untagged' },
   ...diagram.value.tags.map(tagOption),
-]);
+])
 watch(
   () => diagram.value.tags,
   (tags) => {
-    if (tagFilter.value !== "#" && !tags.some(({ name }) => name === tagFilter.value))
-      tagFilter.value = "";
+    if (tagFilter.value !== '#' && !tags.some(({ name }) => name === tagFilter.value)) {
+      tagFilter.value = ''
+    }
   },
-);
+)
 const matchesTag = (note: Note) =>
-  tagFilter.value === "" || (tagFilter.value === "#" ? !note.tag : note.tag === tagFilter.value);
+  tagFilter.value === '' || (tagFilter.value === '#' ? !note.tag : note.tag === tagFilter.value)
 // Questions the agent asked come first and ignore the tag filter: the agent waits on them.
-const waitingOnUser = computed(() => notes.value.filter((note) => isOpen(note) && note.forUser));
+const waitingOnUser = computed(() => notes.value.filter((note) => isOpen(note) && note.forUser))
 const openQuestions = computed(() =>
   notes.value.filter((note) => isOpen(note) && !note.forUser && matchesTag(note)),
-);
+)
 const resolvedQuestions = computed(() =>
-  notes.value.filter((note) => note.kind === "question" && note.done && matchesTag(note)),
-);
+  notes.value.filter((note) => note.kind === 'question' && note.done && matchesTag(note)),
+)
 const diagramNotes = computed(() =>
-  notes.value.filter((note) => note.target === undefined && note.kind === "note"),
-);
-const notesFor = (target: string) => notes.value.filter((note) => note.target === target);
+  notes.value.filter((note) => note.target === undefined && note.kind === 'note'),
+)
+const notesFor = (target: string) => notes.value.filter((note) => note.target === target)
 const questionsFor = (target: string, done: boolean) =>
   notesFor(target).filter(
-    (note) => note.kind === "question" && note.done === done && matchesTag(note),
-  );
-const plainNotesFor = (target: string) => notesFor(target).filter((note) => note.kind === "note");
+    (note) => note.kind === 'question' && note.done === done && matchesTag(note),
+  )
+const plainNotesFor = (target: string) => notesFor(target).filter((note) => note.kind === 'note')
 
 // Chat prompts that point the agent at what the user is looking at.
 const agentPrompt = computed(() => {
-  const file = `diagrams/${files.value?.name ?? ""}.txt`;
-  const target = selection.value;
+  const file = `diagrams/${files.value?.name ?? ''}.txt`
+  const target = selection.value
   return target
     ? `Look at "${labelFor(target)}" (${target}) in ${file}, including its notes and open questions.`
-    : `Look at ${file}: check what I marked and the open questions.`;
-});
+    : `Look at ${file}: check what I marked and the open questions.`
+})
 // Handing over writes `<name>.handoff`; the agent's `canvas.js wait` takes it and removes the file.
-const handoff = computed(() => files.value?.handoff);
-const pickedUp = ref(false);
-let takingBack = false;
-let pickedUpTimer: ReturnType<typeof setTimeout> | undefined;
+const handoff = computed(() => files.value?.handoff)
+const pickedUp = ref(false)
+let takingBack = false
+let pickedUpTimer: ReturnType<typeof setTimeout> | undefined
 // Synchronous, so it runs before `takeBack` finishes and knows the removal was the user's own.
 watch(
   [() => files.value?.name, handoff],
   ([name, now], [previousName, before]) => {
-    if (name !== previousName || before === undefined || now !== undefined || takingBack) return;
-    pickedUp.value = true;
-    clearTimeout(pickedUpTimer);
-    pickedUpTimer = setTimeout(() => (pickedUp.value = false), 4000);
+    if (name !== previousName || before === undefined || now !== undefined || takingBack) {
+      return
+    }
+    pickedUp.value = true
+    clearTimeout(pickedUpTimer)
+    pickedUpTimer = setTimeout(() => (pickedUp.value = false), 4000)
   },
-  { flush: "sync" },
-);
+  { flush: 'sync' },
+)
 
 function promptHandoff() {
-  const target = selection.value;
-  const rect = canvas.value?.getBoundingClientRect();
+  const target = selection.value
+  const rect = canvas.value?.getBoundingClientRect()
   openPrompt(rect ? { x: rect.right, y: rect.bottom } : pointer, {
-    title: target ? `To the agent, about ${labelFor(target)}` : "To the agent",
-    placeholder: "Message, optional",
-    action: "send",
+    title: target ? `To the agent, about ${labelFor(target)}` : 'To the agent',
+    placeholder: 'Message, optional',
+    action: 'send',
     submit: (text) => {
-      pickedUp.value = false;
-      const about = target ? `@${target} ` : "";
-      void apply([{ type: "handoff", text: `${about}${text}` }]);
+      pickedUp.value = false
+      const about = target ? `@${target} ` : ''
+      void apply([{ type: 'handoff', text: `${about}${text}` }])
     },
-  });
+  })
 }
 
-function takeBack() {
-  takingBack = true;
-  void apply([{ type: "handoff" }]).finally(() => (takingBack = false));
+async function takeBack() {
+  takingBack = true
+  try {
+    await apply([{ type: 'handoff' }])
+  } finally {
+    takingBack = false
+  }
 }
 
-const copied = ref(false);
+const copied = ref(false)
 async function copyPrompt() {
-  await navigator.clipboard.writeText(agentPrompt.value);
-  copied.value = true;
-  setTimeout(() => (copied.value = false), 2000);
+  await navigator.clipboard.writeText(agentPrompt.value)
+  copied.value = true
+  setTimeout(() => (copied.value = false), 2000)
 }
 
-const diagramOptions = computed(() => names.value.map((name) => ({ value: name, label: name })));
-const kindOptions = kinds.map((kind) => ({ value: kind, label: kindStyles[kind].name }));
-const findGroup = (id: string) => diagram.value.groups.find((group) => group.id === id);
+const diagramOptions = computed(() => names.value.map((name) => ({ value: name, label: name })))
+const kindOptions = kinds.map((kind) => ({ value: kind, label: kindStyles[kind].name }))
+const findGroup = (id: string) => diagram.value.groups.find((group) => group.id === id)
 const groupOptions = computed(() => [
-  { value: "", label: "No group" },
+  { value: '', label: 'No group' },
   ...diagram.value.groups.map((group) => {
-    const parent = group.parent && findGroup(group.parent);
-    return { value: group.id, label: parent ? `${parent.label} › ${group.label}` : group.label };
+    const parent = group.parent && findGroup(group.parent)
+    return { value: group.id, label: parent ? `${parent.label} › ${group.label}` : group.label }
   }),
-]);
+])
 
-const ready = computed(() => files.value !== undefined && auto.value?.name === files.value.name);
-const pinned = computed(() => Object.keys(layout.value).length > 0);
-const findNode = (id: string) => diagram.value.nodes.find((node) => node.id === id);
-const findEdge = (id: string) => diagram.value.edges.find((edge) => edgeId(edge) === id);
-const selectedNode = computed(() => (selection.value ? findNode(selection.value) : undefined));
-const selectedEdge = computed(() => (selection.value ? findEdge(selection.value) : undefined));
+const ready = computed(() => files.value !== undefined && auto.value?.name === files.value.name)
+const pinned = computed(() => Object.keys(layout.value).length > 0)
+const findNode = (id: string) => diagram.value.nodes.find((node) => node.id === id)
+const findEdge = (id: string) => diagram.value.edges.find((edge) => edgeId(edge) === id)
+const selectedNode = computed(() => (selection.value ? findNode(selection.value) : undefined))
+const selectedEdge = computed(() => (selection.value ? findEdge(selection.value) : undefined))
 const incoming = computed(() =>
   diagram.value.edges.filter((edge) => edge.target === selectedNode.value?.id),
-);
+)
 const outgoing = computed(() =>
   diagram.value.edges.filter((edge) => edge.source === selectedNode.value?.id),
-);
+)
 
 const groups = computed(() => {
-  const visible = new Set(shown.value.groups.map((group) => group.id));
+  const visible = new Set(shown.value.groups.map((group) => group.id))
   return auto.value
     ? groupBoxes(laidOut.value, auto.value, pins.value).filter(({ id }) => visible.has(id))
-    : [];
-});
-const positionOf = (id: string): Position => pins.value[id] ?? auto.value?.positions[id] ?? [0, 0];
+    : []
+})
+const positionOf = (id: string): Position => pins.value[id] ?? auto.value?.positions[id] ?? [0, 0]
 // Groups are boxes behind the nodes, outer ones behind the groups they hold, and a sequence's
 // timelines run behind the edges; both let clicks through to the pane. Their ids can't clash with
 // node ids, which have no colon.
-const background = { draggable: false, selectable: false, connectable: false, focusable: false };
 const flowId = (id: string) =>
-  laidOut.value.groups.some((group) => group.id === id) ? `group:${id}` : id;
-const nodes = computed<Node[]>(() => [
+  laidOut.value.groups.some((group) => group.id === id) ? `group:${id}` : id
+const nodes = computed<CanvasNode[]>(() => [
   ...groups.value.map(({ id, box }) => {
-    const group = shown.value.groups.find((candidate) => candidate.id === id);
+    const group = shown.value.groups.find((candidate) => candidate.id === id)
     return {
-      ...background,
       id: flowId(id),
-      type: "group",
+      type: 'group' as const,
       position: { x: box.x, y: box.y },
       width: box.width,
       height: box.height,
       data: { label: group?.label ?? id, outer: group?.outer === true, change: changeOf(id) },
+      background: true,
       zIndex: group?.outer ? -2 : -1,
-      style: { pointerEvents: "none" as const },
-    };
+    }
   }),
   ...shown.value.nodes.flatMap((node) => {
-    const length = auto.value?.timelines?.[node.id];
-    if (!length) return [];
-    const [x, y] = positionOf(node.id);
+    const length = auto.value?.timelines?.[node.id]
+    if (!length) {
+      return []
+    }
+    const [x, y] = positionOf(node.id)
     return [
       {
-        ...background,
         id: `timeline:${node.id}`,
-        type: "timeline",
+        type: 'timeline' as const,
         position: { x: x + nodeSize.width / 2 - 1, y: y + nodeSize.height },
         width: 2,
         height: length,
-        data: {},
+        data: undefined,
+        background: true,
         zIndex: -1,
-        style: { pointerEvents: "none" as const },
       },
-    ];
+    ]
   }),
   ...shown.value.nodes.map((node) => {
-    const [x, y] = positionOf(node.id);
-    const entries = notesFor(node.id);
+    const [x, y] = positionOf(node.id)
+    const entries = notesFor(node.id)
     return {
       id: node.id,
-      type: "diagram",
+      type: 'diagram' as const,
       position: { x, y },
+      ...nodeSize,
       data: {
         ...node,
         marked: marks.value.has(node.id),
-        questions: entries.filter(isOpen).length,
-        notes: entries.filter((note) => note.kind === "note").length,
+        questions: entries.filter((note) => isOpen(note)).length,
+        notes: entries.filter((note) => note.kind === 'note').length,
         change: changeOf(node.id),
       },
       selected: selection.value === node.id,
-    };
+    }
   }),
-]);
+])
+watch(
+  () => nodes.value.map((node) => node.id).join(','),
+  () => following && fit(),
+  { flush: 'post' },
+)
+function revealAboveSheet(target: string) {
+  const store = flow.value
+  const id = findEdge(target)?.source ?? target
+  const node = nodes.value.find((candidate) => candidate.id === id)
+  const sheetTop = sidebar.value?.getBoundingClientRect().top
+  if (!store || !node || sheetTop === undefined) {
+    return
+  }
+  const element = canvas.value?.querySelector(`.xy-flow__node[data-id="${node.id}"]`)
+  const rect = element?.getBoundingClientRect()
+  if (rect && rect.top >= 0 && rect.bottom <= sheetTop) {
+    return
+  }
+  following = false
+  const zoom = Math.max(store.viewport().zoom, 0.8)
+  const sheetHeight = window.innerHeight - sheetTop
+  store.setCenter(
+    node.position.x + node.width / 2,
+    node.position.y + node.height / 2 + sheetHeight / 2 / zoom,
+    { zoom, duration: 300 },
+  )
+}
+
 // Colors of the edge highlights in style.css.
 const changeColors: Record<Change, [light: string, dark: string]> = {
-  added: ["#00a795", "#40c1ac"],
-  changed: ["#6050d6", "#908cfe"],
-  removed: ["#da1984", "#f6459d"],
-};
+  added: ['#00a795', '#40c1ac'],
+  changed: ['#6050d6', '#908cfe'],
+  removed: ['#da1984', '#f6459d'],
+}
 // Matches the animated edges in style.css.
-const flowColor = computed(() => (dark.value ? "#529aff" : "#195ed8"));
+const flowColor = computed(() => (dark.value ? '#529aff' : '#195ed8'))
+function markerColor(edge: DiagramEdge, change: Change | undefined) {
+  if (change) {
+    return changeColors[change][dark.value ? 1 : 0]
+  }
+  if (edge.animated === true) {
+    return flowColor.value
+  }
+  return dark.value ? '#64748b' : '#94a3b8'
+}
 // Edges to a group that has no box in this layout have nothing to attach to.
-const drawnIds = computed(() => new Set(nodes.value.map((node) => node.id)));
+const drawnIds = computed(() => new Set(nodes.value.map((node) => node.id)))
 // Where the layout drew no connection, parallel edges are shifted apart.
 const parallelOffset = (edge: DiagramEdge) => {
   const count = shown.value.edges.filter(
     ({ source, target }) => source === edge.source && target === edge.target,
-  ).length;
-  return ((edge.ordinal ?? 1) - 1 - (count - 1) / 2) * 16;
-};
-const edges = computed<Edge[]>(() =>
+  ).length
+  return ((edge.ordinal ?? 1) - 1 - (count - 1) / 2) * 16
+}
+const edges = computed<FlowEdge<EdgeData>[]>(() =>
   shown.value.edges.flatMap((edge) => {
-    const [source, target] = [flowId(edge.source), flowId(edge.target)];
-    if (!drawnIds.value.has(source) || !drawnIds.value.has(target)) return [];
-    const id = edgeId(edge);
-    const questioned = notesFor(id).some(isOpen);
-    const change = changeOf(id);
-    const flowEdge = {
+    const [source, target] = [flowId(edge.source), flowId(edge.target)]
+    if (!drawnIds.value.has(source) || !drawnIds.value.has(target)) {
+      return []
+    }
+    const id = edgeId(edge)
+    const questioned = notesFor(id).some((note) => isOpen(note))
+    const change = changeOf(id)
+    const flowEdge: FlowEdge<EdgeData> = {
       id,
       source,
       target,
       label: questioned ? `${edge.label} ?`.trim() : edge.label,
-      type: "diagram",
       data: {
         connection: auto.value?.connections[id],
         leader: auto.value?.leaders?.[id],
         step: auto.value?.steps?.[id],
         offset: parallelOffset(edge),
       },
-      // Vue Flow draws animated edges with flowing dashes, styled in style.css, like the changes.
+      // Animated edges have flowing dashes, styled in style.css, like the changes.
       animated: edge.animated === true,
-      class: change ? `change-${change}` : "",
-      markerEnd: {
-        type: MarkerType.ArrowClosed,
-        color: change
-          ? changeColors[change][dark.value ? 1 : 0]
-          : edge.animated
-            ? flowColor.value
-            : dark.value
-              ? "#64748b"
-              : "#94a3b8",
+      class: change ? `change-${change}` : '',
+      marker: {
+        color: markerColor(edge, change),
         // The arrow shape fills about a quarter of the marker box, scaled by the stroke width.
-        width: 20,
-        height: 20,
+        size: 20,
       },
-      labelBgPadding: [6, 3] as [number, number],
-      labelBgBorderRadius: 4,
       // Narrower than the default, so neighboring tracks don't catch each other's clicks.
       interactionWidth: 12,
       selected: selection.value === id,
-      // Vue Flow keeps previous values for omitted fields, so unmarked edges reset them explicitly.
-      style: {},
-      labelStyle: {},
-    };
-    if (!marks.value.has(id)) return [flowEdge];
+    }
+    if (!marks.value.has(id)) {
+      return [flowEdge]
+    }
     return [
-      Object.assign(flowEdge, {
-        style: { stroke: "#d97706", strokeWidth: 3 },
+      {
+        ...flowEdge,
+        style: { stroke: '#d97706', strokeWidth: 3 },
         // Marker size scales with stroke width, so this matches the unmarked arrows.
-        markerEnd: { type: MarkerType.ArrowClosed, color: "#d97706", width: 10, height: 10 },
-        labelStyle: { fill: dark.value ? "#fcd34d" : "#b45309", fontWeight: 600 },
-      }),
-    ];
+        marker: { color: '#d97706', size: 10 },
+        labelStyle: { color: dark.value ? '#fcd34d' : '#b45309', fontWeight: 600 },
+      },
+    ]
   }),
-);
+)
 
 function labelFor(target: string): string {
-  const node = findNode(target) ?? findGroup(target);
-  if (node) return node.label;
-  const edge = findEdge(target);
-  return edge ? `${labelFor(edge.source)} → ${labelFor(edge.target)}` : target;
+  const node = findNode(target) ?? findGroup(target)
+  if (node) {
+    return node.label
+  }
+  const edge = findEdge(target)
+  return edge ? `${labelFor(edge.source)} → ${labelFor(edge.target)}` : target
 }
 
 const fieldValue = (event: Event) =>
   event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement
     ? event.target.value.trim()
-    : "";
+    : ''
 
 const eventPoint = (event: MouseEvent | TouchEvent): Point =>
-  "clientX" in event ? { x: event.clientX, y: event.clientY } : pointer;
+  'clientX' in event ? { x: event.clientX, y: event.clientY } : pointer
 
 function canvasCenter(): Point {
-  const rect = canvas.value?.getBoundingClientRect();
-  return rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 3 } : pointer;
+  const rect = canvas.value?.getBoundingClientRect()
+  return rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 3 } : pointer
 }
 
-const clamp = (value: number, max: number) => Math.max(8, Math.min(value, max - 8));
+const clamp = (value: number, max: number) => Math.max(8, Math.min(value, max - 8))
 
 // Converts a client point to canvas coordinates, keeping a popover of `size` inside the canvas.
 function place({ x, y }: Point, size: { width: number; height: number }): Point {
-  const rect = canvas.value?.getBoundingClientRect();
-  if (!rect) return { x, y };
+  const rect = canvas.value?.getBoundingClientRect()
+  if (!rect) {
+    return { x, y }
+  }
   // On small screens an open sheet covers the lower part of the canvas.
   const sheetTop =
-    small.matches && sidebarOpen.value ? sidebar.value?.getBoundingClientRect().top : undefined;
-  const bottom = Math.min(rect.bottom, sheetTop ?? rect.bottom);
+    small.matches && sidebarOpen.value ? sidebar.value?.getBoundingClientRect().top : undefined
+  const bottom = Math.min(rect.bottom, sheetTop ?? rect.bottom)
   return {
     x: clamp(x - rect.left, rect.width - size.width),
     y: clamp(y - rect.top, bottom - rect.top - size.height),
-  };
+  }
 }
 
 function flowPosition(point: Point): Position | undefined {
-  const flowPoint = flow.value?.screenToFlowCoordinate(point);
-  if (!flowPoint) return undefined;
+  const flowPoint = flow.value?.screenToFlow(point)
+  if (!flowPoint) {
+    return undefined
+  }
   return [
     Math.round(flowPoint.x - nodeSize.width / 2),
     Math.round(flowPoint.y - nodeSize.height / 2),
-  ];
+  ]
 }
 
 function uniqueId(label: string) {
   const base =
     label
       .toLowerCase()
-      .replaceAll(/[^a-z0-9]+/g, "-")
-      .replaceAll(/^-|-$/g, "") || "node";
-  let id = base;
-  for (let suffix = 2; findNode(id); suffix++) id = `${base}-${suffix}`;
-  return id;
+      .replaceAll(/[^a-z0-9]+/gu, '-')
+      .replaceAll(/^-|-$/gu, '') || 'node'
+  let id = base
+  for (let suffix = 2; findNode(id); suffix++) {
+    id = `${base}-${suffix}`
+  }
+  return id
 }
 
-function openPrompt(point: Point, request: Omit<PromptRequest, "x" | "y">) {
-  menu.value = undefined;
-  promptKey.value++;
+function openPrompt(point: Point, request: Omit<PromptRequest, 'x' | 'y'>) {
+  menu.value = undefined
+  promptKey.value++
   prompt.value = {
     ...place(point, {
       width: 288,
       height: request.kind && diagram.value.tags.length > 0 ? 174 : 130,
     }),
     ...request,
-  };
+  }
 }
 
-function promptNote(target: string | undefined, kind: Note["kind"], point: Point) {
+function promptNote(target: string | undefined, kind: Note['kind'], point: Point) {
   openPrompt(point, {
-    title: target ? labelFor(target) : "Whole diagram",
-    placeholder: kind === "question" ? "What should we clarify?" : "Add a note",
+    title: target ? labelFor(target) : 'Whole diagram',
+    placeholder: kind === 'question' ? 'What should we clarify?' : 'Add a note',
     kind,
     submit: (text, chosen, tag) => {
-      if (!text) return;
-      const note: Note = { kind: chosen, text, done: false };
-      if (target) note.target = target;
-      if (chosen === "question" && tag) note.tag = tag;
-      void apply([{ type: "add-note", note }]);
+      if (!text) {
+        return
+      }
+      const note: Note = { kind: chosen, text, done: false }
+      if (target) {
+        note.target = target
+      }
+      if (chosen === 'question' && tag) {
+        note.tag = tag
+      }
+      void apply([{ type: 'add-note', note }])
     },
-  });
+  })
 }
 
 function promptRename(target: string, point: Point) {
-  const node = findNode(target);
-  const edge = findEdge(target);
+  const node = findNode(target)
+  const edge = findEdge(target)
   if (node) {
     openPrompt(point, {
-      title: "Rename node",
+      title: 'Rename node',
       placeholder: node.id,
       initial: node.label,
       submit: (label) => {
-        if (label) void apply([{ type: "upsert-node", node: { ...node, label } }]);
+        if (label) {
+          void apply([{ type: 'upsert-node', node: { ...node, label } }])
+        }
       },
-    });
+    })
   } else if (edge) {
     openPrompt(point, {
       title: `Label ${labelFor(target)}`,
-      placeholder: "REST, events, …",
+      placeholder: 'REST, events, …',
       initial: edge.label,
-      submit: (label) => void apply([{ type: "upsert-edge", edge: { ...edge, label } }]),
-    });
+      submit: (label) => void apply([{ type: 'upsert-edge', edge: { ...edge, label } }]),
+    })
   }
 }
 
 // Places the node at `point`, in the group there, or leaves it to auto layout when nothing is pinned
 // and `pin` is false.
 function promptAddNode(point: Point, pin: boolean) {
-  const group = pin ? groupAt(point) : undefined;
+  const group = pin ? groupAt(point) : undefined
   openPrompt(point, {
-    title: "New node",
-    placeholder: "Orders Service",
+    title: 'New node',
+    placeholder: 'Orders Service',
     submit: (label) => {
-      if (!label) return;
-      const node: DiagramNode = { id: uniqueId(label), label, kind: "service", group };
-      const position = pin || pinned.value ? flowPosition(point) : undefined;
-      void apply([{ type: "upsert-node", node, ...(position && { position }) }]);
-      selection.value = node.id;
+      if (!label) {
+        return
+      }
+      const node: DiagramNode = { id: uniqueId(label), label, kind: 'service', group }
+      const position = pin || pinned.value ? flowPosition(point) : undefined
+      void apply([{ type: 'upsert-node', node, ...(position && { position }) }])
+      selection.value = node.id
     },
-  });
+  })
 }
 
 function updateNode(patch: Partial<DiagramNode>) {
   if (selectedNode.value) {
-    void apply([{ type: "upsert-node", node: { ...selectedNode.value, ...patch } }]);
+    void apply([{ type: 'upsert-node', node: { ...selectedNode.value, ...patch } }])
   }
 }
 
 // The innermost group at `point`; groups come after the outer group that holds them.
 function groupAt(point: Point) {
-  const at = flow.value?.screenToFlowCoordinate(point);
-  if (!at) return undefined;
+  const at = flow.value?.screenToFlow(point)
+  if (!at) {
+    return
+  }
   return groups.value.findLast(
     ({ box }) =>
       at.x >= box.x && at.x <= box.x + box.width && at.y >= box.y && at.y <= box.y + box.height,
-  )?.id;
+  )?.id
 }
 
 function updateEdge(edge: DiagramEdge, patch: Partial<DiagramEdge>) {
-  void apply([{ type: "upsert-edge", edge: { ...edge, ...patch } }]);
+  void apply([{ type: 'upsert-edge', edge: { ...edge, ...patch } }])
 }
 
 function remove(target: string) {
-  const edge = findEdge(target);
-  if (findNode(target)) void apply([{ type: "remove-node", id: target }]);
-  else if (edge) {
-    const { source, target: to, ordinal } = edge;
-    void apply([{ type: "remove-edge", source, target: to, ordinal }]);
+  const edge = findEdge(target)
+  if (findNode(target)) {
+    void apply([{ type: 'remove-node', id: target }])
+  } else if (edge) {
+    const { source, target: to, ordinal } = edge
+    void apply([{ type: 'remove-edge', source, target: to, ordinal }])
   }
-  if (selection.value === target) selection.value = undefined;
+  if (selection.value === target) {
+    selection.value = undefined
+  }
 }
 
 function toggleMark(target: string) {
-  void apply([{ type: "mark", target, marked: !marks.value.has(target) }]);
+  void apply([{ type: 'mark', target, marked: !marks.value.has(target) }])
 }
 
 // Selects an element from the sidebar and brings it into view.
 // Groups can't be selected, so focusing one only brings it into view.
 function focus(target: string) {
-  const group = findGroup(target) !== undefined;
-  if (!group) selection.value = target;
+  const group = findGroup(target) !== undefined
+  if (!group) {
+    selection.value = target
+  }
   // Small screens reveal the selection above the sheet instead (see the selection watcher).
-  if (small.matches && !group) return;
-  const edge = findEdge(target);
-  const ids = edge ? [edge.source, edge.target] : [target];
-  following = false;
-  void flow.value?.fitView({ nodes: ids.map(flowId), duration: 300, maxZoom: 1.2, padding: 0.4 });
+  if (small.matches && !group) {
+    return
+  }
+  const edge = findEdge(target)
+  const ids = edge ? [edge.source, edge.target] : [target]
+  following = false
+  flow.value?.fitView({
+    ids: ids.map((id) => flowId(id)),
+    duration: 300,
+    maxZoom: 1.2,
+    padding: 0.4,
+  })
 }
 
 function elementMenu(target: string, point: Point): MenuItem[] {
-  const isNode = findNode(target) !== undefined;
-  const edge = findEdge(target);
+  const isNode = findNode(target) !== undefined
+  const edge = findEdge(target)
   return [
-    { label: "Add note", shortcut: "N", action: () => promptNote(target, "note", point) },
-    { label: "Add question", shortcut: "Q", action: () => promptNote(target, "question", point) },
+    { label: 'Add note', shortcut: 'N', action: () => promptNote(target, 'note', point) },
+    { label: 'Add question', shortcut: 'Q', action: () => promptNote(target, 'question', point) },
     {
-      label: marks.value.has(target) ? "Unmark" : "Mark",
-      shortcut: "M",
+      label: marks.value.has(target) ? 'Unmark' : 'Mark',
+      shortcut: 'M',
       action: () => toggleMark(target),
     },
     {
-      label: isNode ? "Rename" : "Edit label",
-      shortcut: "F2",
+      label: isNode ? 'Rename' : 'Edit label',
+      shortcut: 'F2',
       action: () => promptRename(target, point),
     },
     ...(edge
       ? [
           {
-            label: edge.animated ? "Stop animation" : "Animate",
+            label: edge.animated ? 'Stop animation' : 'Animate',
             action: () => updateEdge(edge, { animated: !edge.animated }),
           },
         ]
       : []),
     {
-      label: isNode ? "Delete node" : "Delete connection",
-      shortcut: "Del",
+      label: isNode ? 'Delete node' : 'Delete connection',
+      shortcut: 'Del',
       danger: true,
       action: () => remove(target),
     },
-  ];
+  ]
 }
 
 function paneMenu(point: Point): MenuItem[] {
   return [
-    { label: "Add node here", action: () => promptAddNode(point, true) },
-    { label: "Add note", shortcut: "N", action: () => promptNote(undefined, "note", point) },
+    { label: 'Add node here', action: () => promptAddNode(point, true) },
+    { label: 'Add note', shortcut: 'N', action: () => promptNote(undefined, 'note', point) },
     {
-      label: "Add question",
-      shortcut: "Q",
-      action: () => promptNote(undefined, "question", point),
+      label: 'Add question',
+      shortcut: 'Q',
+      action: () => promptNote(undefined, 'question', point),
     },
     ...(pinned.value
-      ? [{ label: "Auto layout", action: () => void apply([{ type: "reset-layout" }]) }]
+      ? [{ label: 'Auto layout', action: () => void apply([{ type: 'reset-layout' }]) }]
       : []),
     ...(marks.value.size > 0
-      ? [{ label: "Clear marks", action: () => void apply([{ type: "clear-marks" }]) }]
+      ? [{ label: 'Clear marks', action: () => void apply([{ type: 'clear-marks' }]) }]
       : []),
-  ];
+  ]
 }
 
 function openMenu(event: MouseEvent | TouchEvent, items: MenuItem[]) {
-  event.preventDefault();
-  if (locked.value) return;
-  prompt.value = undefined;
-  menu.value = { ...place(eventPoint(event), { width: 208, height: 36 * items.length }), items };
+  event.preventDefault()
+  if (locked.value) {
+    return
+  }
+  prompt.value = undefined
+  menu.value = { ...place(eventPoint(event), { width: 208, height: 36 * items.length }), items }
 }
 
 function onElementMenu(target: string, event: MouseEvent | TouchEvent) {
-  selection.value = target;
-  openMenu(event, elementMenu(target, eventPoint(event)));
+  selection.value = target
+  openMenu(event, elementMenu(target, eventPoint(event)))
 }
 
-function onElementDoubleClick({ event, ...element }: NodeMouseEvent | EdgeMouseEvent) {
-  const target = "node" in element ? element.node.id : element.edge.id;
-  selection.value = target;
-  if (locked.value) return;
-  clearTimeout(sheetTimer);
-  promptNote(target, "note", eventPoint(event));
+function onElementDoubleClick(target: string, event: MouseEvent) {
+  selection.value = target
+  if (locked.value) {
+    return
+  }
+  clearTimeout(sheetTimer)
+  promptNote(target, 'note', eventPoint(event))
 }
 
-function onCanvasDoubleClick(event: MouseEvent) {
-  const onPane =
-    event.target instanceof Element && event.target.classList.contains("vue-flow__pane");
-  if (onPane && !locked.value) promptNote(undefined, "note", eventPoint(event));
+function onPaneDoubleClick(event: MouseEvent) {
+  if (!locked.value) {
+    promptNote(undefined, 'note', eventPoint(event))
+  }
 }
 
-function onDragStop({ nodes: moved }: NodeDragEvent) {
+function onDragStop(moved: { id: string; position: Point }[]) {
   void apply(
-    moved.map((node) => ({
-      type: "move",
-      id: node.id,
-      position: [Math.round(node.position.x), Math.round(node.position.y)],
+    moved.map(({ id, position }) => ({
+      type: 'move',
+      id,
+      position: [Math.round(position.x), Math.round(position.y)],
     })),
-  );
+  )
 }
-
-// The click that ends a connection drag lands on the pane; keep the new edge selected.
-let connected = false;
 
 function select(id?: string) {
-  const skip = id === undefined && connected;
-  connected = false;
-  if (!skip) selection.value = id;
+  selection.value = id
 }
 
 // Connecting two nodes that are already connected adds a parallel edge.
-function onConnect({ source, target }: Connection) {
-  connected = true;
+async function onConnect({ source, target }: { source: string; target: string }) {
   const ordinal =
     diagram.value.edges.filter((edge) => edge.source === source && edge.target === target).length +
-    1;
-  const edge = { source, target, label: "", ...(ordinal > 1 && { ordinal }) };
-  const id = edgeId(edge);
-  selection.value = id;
-  void apply([{ type: "upsert-edge", edge }]).then(() => promptRename(id, pointer));
+    1
+  const edge = { source, target, label: '', ...(ordinal > 1 && { ordinal }) }
+  const id = edgeId(edge)
+  selection.value = id
+  await apply([{ type: 'upsert-edge', edge }])
+  promptRename(id, pointer)
 }
 
 function onKeydown(event: KeyboardEvent) {
-  const typing = event.target instanceof HTMLElement && event.target.closest("input, select");
-  if (typing || event.metaKey || event.ctrlKey || event.altKey) return;
-  const key = event.key.toLowerCase();
-  const target = selection.value;
-  if (key === "escape") {
+  const typing = event.target instanceof HTMLElement && event.target.closest('input, select')
+  if (typing || event.metaKey || event.ctrlKey || event.altKey) {
+    return
+  }
+  const key = event.key.toLowerCase()
+  const target = selection.value
+  if (key === 'escape') {
     if (menu.value || prompt.value) {
-      menu.value = undefined;
-      prompt.value = undefined;
-    } else selection.value = undefined;
-  } else if (key === "v" && comparison.value) {
-    showOther.value = !showOther.value;
+      menu.value = undefined
+      prompt.value = undefined
+    } else {
+      selection.value = undefined
+    }
+  } else if (key === 'v' && comparison.value) {
+    showOther.value = !showOther.value
   } else if (locked.value) {
     // The viewer and a comparison have no editing shortcuts.
-  } else if (key === "n" || key === "q") {
-    event.preventDefault();
-    promptNote(target, key === "q" ? "question" : "note", pointer);
-  } else if (target && key === "m") toggleMark(target);
-  else if (target && key === "f2") promptRename(target, pointer);
-  else if (target && (key === "delete" || key === "backspace")) remove(target);
+  } else if (key === 'n' || key === 'q') {
+    event.preventDefault()
+    promptNote(target, key === 'q' ? 'question' : 'note', pointer)
+  } else if (target && key === 'm') {
+    toggleMark(target)
+  } else if (target && key === 'f2') {
+    promptRename(target, pointer)
+  } else if (target && (key === 'delete' || key === 'backspace')) {
+    remove(target)
+  }
 }
-onMounted(() => window.addEventListener("keydown", onKeydown));
-onUnmounted(() => window.removeEventListener("keydown", onKeydown));
+onMounted(() => globalThis.addEventListener('keydown', onKeydown))
+onUnmounted(() => globalThis.removeEventListener('keydown', onKeydown))
 
 function trackPointer(event: PointerEvent) {
-  pointer = { x: event.clientX, y: event.clientY };
+  pointer = { x: event.clientX, y: event.clientY }
 }
 
 // Viewer only: diagrams come from files the user opens or drops.
 function onFiles(event: Event) {
-  if (event.target instanceof HTMLInputElement && event.target.files) void load(event.target.files);
+  if (event.target instanceof HTMLInputElement && event.target.files) {
+    void load(event.target.files)
+  }
 }
 
 function onDrop(event: DragEvent) {
-  if (readOnly && event.dataTransfer) void load(event.dataTransfer.files);
+  if (readOnly && event.dataTransfer) {
+    void load(event.dataTransfer.files)
+  }
 }
 
 // Panning or zooming by the user ends fitting the view.
 function onMoveStart() {
-  following = false;
-  closePopovers();
+  following = false
+  closePopovers()
 }
 
 function closePopovers() {
-  menu.value = undefined;
-  prompt.value = undefined;
+  menu.value = undefined
+  prompt.value = undefined
 }
 </script>
 
@@ -929,50 +1018,41 @@ function closePopovers() {
     @dragover.prevent
     @drop.prevent="onDrop"
   >
-    <div
-      ref="canvas"
-      class="relative flex-1 min-w-0"
-      @pointermove="trackPointer"
-      @dblclick="onCanvasDoubleClick"
-    >
-      <VueFlow
+    <div ref="canvas" class="relative flex-1 min-w-0" @pointermove="trackPointer">
+      <FlowCanvas
         v-if="ready"
         :key="files?.name"
         :nodes
         :edges
-        :class="[locked && 'read-only', !fitted && 'unfitted']"
-        :delete-key-code="null"
+        :route="routeEdge"
+        :class="!fitted && 'unfitted'"
         :nodes-draggable="!locked"
         :nodes-connectable="!locked"
-        :zoom-on-double-click="false"
         :min-zoom="0.2"
         @init="onInit"
-        @nodes-initialized="following && fit()"
-        @node-click="select($event.node.id)"
-        @edge-click="select($event.edge.id)"
+        @node-click="(id) => select(id)"
+        @edge-click="(id) => select(id)"
         @pane-click="select()"
         @node-double-click="onElementDoubleClick"
         @edge-double-click="onElementDoubleClick"
-        @node-context-menu="onElementMenu($event.node.id, $event.event)"
-        @edge-context-menu="onElementMenu($event.edge.id, $event.event)"
+        @pane-double-click="onPaneDoubleClick"
+        @node-context-menu="onElementMenu"
+        @edge-context-menu="onElementMenu"
         @pane-context-menu="openMenu($event, paneMenu(eventPoint($event)))"
         @move-start="onMoveStart"
         @node-drag-stop="onDragStop"
         @connect="onConnect"
       >
-        <template #node-diagram="props">
-          <DiagramNodeView v-bind="props" />
+        <template #node="{ node }">
+          <DiagramNodeView
+            v-if="node.type === 'diagram'"
+            :data="node.data"
+            :selected="node.selected"
+          />
+          <DiagramGroupView v-else-if="node.type === 'group'" :data="node.data" />
+          <DiagramTimeline v-else />
         </template>
-        <template #node-group="props">
-          <DiagramGroupView v-bind="props" />
-        </template>
-        <template #node-timeline>
-          <DiagramTimeline />
-        </template>
-        <template #edge-diagram="props">
-          <DiagramEdgeView v-bind="props" />
-        </template>
-      </VueFlow>
+      </FlowCanvas>
       <div v-else-if="readOnly && !files" class="grid h-full place-items-center p-6">
         <div class="grid max-w-sm gap-3 text-center text-sm">
           <h1 class="heading text-lg">Open a diagram</h1>
@@ -1173,9 +1253,9 @@ function closePopovers() {
           </button>
         </div>
         <p v-if="readOnly" class="muted text-xs">
-          {{ files ? `${files.name}.txt` : "" }}
+          {{ files ? `${files.name}.txt` : '' }}
           <template v-if="embedded === undefined">
-            {{ files ? " · " : "" }}
+            {{ files ? ' · ' : '' }}
             <button type="button" class="link" @click="fileInput?.click()">Open files</button>
           </template>
         </p>
@@ -1191,7 +1271,7 @@ function closePopovers() {
             "
             @click="copyPrompt"
           >
-            {{ copied ? "Copied" : "Copy prompt" }}
+            {{ copied ? 'Copied' : 'Copy prompt' }}
           </button>
         </p>
         <div v-if="versionOptions.length > 1" class="grid gap-1.5">
@@ -1221,7 +1301,7 @@ function closePopovers() {
             <div class="grid min-w-0 gap-0.5">
               <h2 class="heading text-lg leading-tight break-words">
                 {{
-                  selectedEdge ? selectedEdge.label || "Unlabeled connection" : labelFor(selection)
+                  selectedEdge ? selectedEdge.label || 'Unlabeled connection' : labelFor(selection)
                 }}
               </h2>
               <p v-if="selectedNode" class="muted text-xs">
@@ -1255,7 +1335,7 @@ function closePopovers() {
               "
               @click="toggleMark(selection)"
             >
-              {{ marks.has(selection) ? "Unmark" : "Mark" }}
+              {{ marks.has(selection) ? 'Unmark' : 'Mark' }}
             </button>
           </div>
 
@@ -1317,8 +1397,8 @@ function closePopovers() {
             <p v-if="notesFor(selection).length === 0" class="muted">
               {{
                 readOnly
-                  ? "No notes or questions."
-                  : "Nothing here yet. Add a question to discuss it with the agent."
+                  ? 'No notes or questions.'
+                  : 'Nothing here yet. Add a question to discuss it with the agent.'
               }}
             </p>
             <NoteComposer v-if="!readOnly" :target="selection" @apply="apply" />
@@ -1419,7 +1499,7 @@ function closePopovers() {
                 class="button justify-self-start border-red-200 text-red-600 dark:border-red-900 dark:text-red-400"
                 @click="remove(selection)"
               >
-                {{ selectedNode ? "Delete node" : "Delete connection" }}
+                {{ selectedNode ? 'Delete node' : 'Delete connection' }}
               </button>
             </div>
           </details>
@@ -1429,7 +1509,7 @@ function closePopovers() {
       <template v-else-if="files">
         <section v-if="waitingOnUser.length > 0" class="grid gap-2">
           <h2 class="heading">
-            {{ readOnly ? "Waiting on the user" : "Waiting on you" }}
+            {{ readOnly ? 'Waiting on the user' : 'Waiting on you' }}
             <span class="muted font-normal">{{ waitingOnUser.length }}</span>
           </h2>
           <ul class="grid gap-2">
@@ -1446,9 +1526,7 @@ function closePopovers() {
 
         <section class="grid gap-2">
           <div class="flex items-baseline justify-between">
-            <h2 class="heading">
-              Marked <span class="muted font-normal">{{ marks.size }}</span>
-            </h2>
+            <h2 class="heading">Marked <span class="muted font-normal">{{ marks.size }}</span></h2>
             <button
               v-if="marks.size > 0 && !readOnly"
               type="button"
@@ -1466,7 +1544,7 @@ function closePopovers() {
             </li>
           </ul>
           <p v-else class="muted">
-            {{ readOnly ? "Nothing marked." : "Select an element and press M to point at it." }}
+            {{ readOnly ? 'Nothing marked.' : 'Select an element and press M to point at it.' }}
           </p>
         </section>
 
@@ -1493,7 +1571,7 @@ function closePopovers() {
             />
           </ul>
           <p v-else class="muted">
-            {{ tagFilter ? "No matching open questions." : "Nothing to clarify yet." }}
+            {{ tagFilter ? 'No matching open questions.' : 'Nothing to clarify yet.' }}
           </p>
           <details v-if="resolvedQuestions.length > 0">
             <summary class="disclosure font-normal">

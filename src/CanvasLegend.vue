@@ -1,26 +1,29 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
-import KindIcon from "./KindIcon.vue";
-import { changeStyles } from "./changes";
-import { kinds } from "./diagram/format";
-import type { LegendMark } from "./diagram/scene";
-import { kindStyles } from "./kinds";
+import { computed, ref, watch } from 'vue'
+
+import { changeStyles } from './changes'
+import { kinds } from './diagram/format'
+import type { LegendMark } from './diagram/scene'
+import KindIcon from './KindIcon.vue'
+import { kindStyles } from './kinds'
 
 // The changes the canvas highlights are only listed while it shows them.
-const props = defineProps<{ marks: LegendMark[] }>();
+const props = defineProps<{ marks: LegendMark[] }>()
 const changes = computed(() =>
   Object.entries(changeStyles).filter(([change]) => props.marks.some((mark) => mark === change)),
-);
+)
 
-const open = ref(localStorage.getItem("legend") === "open");
-watch(open, (value) => localStorage.setItem("legend", value ? "open" : "closed"));
+const open = ref(localStorage.getItem('legend') === 'open')
+watch(open, (value) => localStorage.setItem('legend', value ? 'open' : 'closed'))
 
 function onToggle(event: Event) {
-  if (event.target instanceof HTMLDetailsElement) open.value = event.target.open;
+  if (event.target instanceof HTMLDetailsElement) {
+    open.value = event.target.open
+  }
 }
 
 const swatch =
-  "h-4 w-7 shrink-0 rounded border border-[#c6c6c6] bg-white dark:border-[#3e3d4b] dark:bg-[#141029]";
+  'h-4 w-7 shrink-0 rounded border border-[#c6c6c6] bg-white dark:border-[#3e3d4b] dark:bg-[#141029]'
 </script>
 
 <template>
@@ -40,7 +43,7 @@ const swatch =
             <span class="font-medium">{{ kindStyles[kind].name }}</span>
             <span class="muted">
               · {{ kindStyles[kind].description
-              }}{{ kindStyles[kind].dashed ? ", dashed border" : "" }}
+              }}{{ kindStyles[kind].dashed ? ', dashed border' : '' }}
             </span>
           </span>
         </div>

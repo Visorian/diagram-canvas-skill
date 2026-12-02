@@ -1,0 +1,117 @@
+/* Base styles of the canvas; colors and sizes for the diagrams are in style.css. */
+.xy-flow {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.xy-flow__pane {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  cursor: grab;
+}
+
+.xy-flow__pane.dragging {
+  cursor: grabbing;
+}
+
+/* Only nodes, edges and labels take input; the rest goes through to the pane. */
+.xy-flow__viewport {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.xy-flow__node {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  transform-origin: 0 0;
+  pointer-events: all;
+  user-select: none;
+  cursor: default;
+}
+
+.xy-flow__node.draggable {
+  cursor: grab;
+}
+
+.xy-flow__node.background {
+  pointer-events: none;
+}
+
+.xy-flow__edges,
+.xy-flow__connection {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.xy-flow__connection {
+  z-index: 1001;
+}
+
+.xy-flow__edge {
+  pointer-events: visibleStroke;
+  cursor: pointer;
+}
+
+.xy-flow__edge-path,
+.xy-flow__connection-path {
+  fill: none;
+  stroke: #b1b1b7;
+  stroke-width: 1;
+}
+
+.xy-flow__edge.selected .xy-flow__edge-path {
+  stroke: #555;
+}
+
+.xy-flow__edge-interaction {
+  fill: none;
+  stroke: transparent;
+}
+
+.xy-flow__edge-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 10px;
+  line-height: 1.3;
+  white-space: pre;
+  pointer-events: all;
+  user-select: none;
+  cursor: pointer;
+}
+
+.xy-flow__handle {
+  position: absolute;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 1px solid #fff;
+  border-radius: 100%;
+  background: #555;
+  cursor: crosshair;
+}
+
+.xy-flow__handle.top {
+  top: 0;
+  transform: translate(-50%, -50%);
+}
+
+.xy-flow__handle.bottom {
+  bottom: 0;
+  transform: translate(-50%, 50%);
+}

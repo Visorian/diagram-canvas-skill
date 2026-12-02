@@ -1,75 +1,65 @@
 /* Dots only show where they're usable, so they don't cover the arrowheads. */
-.vue-flow__handle {
-  width: 10px;
-  height: 10px;
+.xy-flow__handle {
   opacity: 0;
   transition: opacity 0.15s;
 }
 
-/* Hidden but still laid out: edges are positioned from the handles. */
-.read-only .vue-flow__handle {
-  visibility: hidden;
-}
-
-.vue-flow__node:hover .vue-flow__handle,
-.vue-flow__node.selected .vue-flow__handle {
+.xy-flow__node:hover .xy-flow__handle,
+.xy-flow__node.selected .xy-flow__handle {
   opacity: 1;
 }
 
 /* Touch has no hover: dots show on the selected node and are easier to hit. */
 @media (pointer: coarse) {
-  .vue-flow__handle {
+  .xy-flow__handle {
     width: 18px;
     height: 18px;
   }
 }
 
-.dark .vue-flow__edge-path,
-.dark .vue-flow__connection-path {
+.dark .xy-flow__edge-path,
+.dark .xy-flow__connection-path {
   stroke: #64748b;
 }
 
-.dark .vue-flow__edge.selected .vue-flow__edge-path {
+.dark .xy-flow__edge.selected .xy-flow__edge-path {
   stroke: #cbd5e1;
 }
 
-.dark .vue-flow__edge-text {
-  fill: #cbd5e1;
+.dark .xy-flow__edge-label {
+  color: #cbd5e1;
+  background: #020617;
 }
 
-.dark .vue-flow__edge-textbg {
-  fill: #020617;
-}
-
-.dark .vue-flow__handle {
+.dark .xy-flow__handle {
   background: #94a3b8;
   border-color: #0f172a;
 }
 
-.vue-flow__edge-path {
+.xy-flow__edge-path {
   stroke-width: 1.5;
 }
 
-.vue-flow__edge-text {
+.xy-flow__edge-label {
   font-size: 11px;
 }
 
-.vue-flow.unfitted .vue-flow__transformationpane {
+.xy-flow.unfitted .xy-flow__viewport {
   opacity: 0;
 }
 
 /* Joins a label off its connection to it, while comparing. */
-.diagram-leader {
+.xy-flow__edge-leader {
   fill: none;
   stroke: #cbd5e1;
 }
 
-.dark .diagram-leader {
+.dark .xy-flow__edge-leader {
   stroke: #334155;
 }
 
-/* Vue Flow's animated edges, and their sample in the legend: dotted lines flow toward the target. */
-.vue-flow__edge.animated .vue-flow__edge-path,
+/* Animated edges, and their sample in the legend: dotted lines flow toward the target. */
+.xy-flow__edge.animated .xy-flow__edge-path,
 .legend-flow {
   stroke: #195ed8;
   stroke-dasharray: 1 8;
@@ -77,40 +67,40 @@
   animation: edge-flow 1.2s linear infinite;
 }
 
-.dark .vue-flow__edge.animated .vue-flow__edge-path,
+.dark .xy-flow__edge.animated .xy-flow__edge-path,
 .dark .legend-flow {
   stroke: #529aff;
 }
 
-.vue-flow__edge.animated.selected .vue-flow__edge-path {
+.xy-flow__edge.animated.selected .xy-flow__edge-path {
   stroke-width: 2.5;
 }
 
 /* Changes against an earlier version, like on nodes (changes.ts). A removed edge stands still. */
-.vue-flow__edge.change-added .vue-flow__edge-path {
+.xy-flow__edge.change-added .xy-flow__edge-path {
   stroke: #00a795;
 }
 
-.vue-flow__edge.change-changed .vue-flow__edge-path {
+.xy-flow__edge.change-changed .xy-flow__edge-path {
   stroke: #6050d6;
 }
 
-.vue-flow__edge.change-removed .vue-flow__edge-path {
+.xy-flow__edge.change-removed .xy-flow__edge-path {
   stroke: #da1984;
   stroke-dasharray: 5 4;
   animation: none;
   opacity: 0.6;
 }
 
-.dark .vue-flow__edge.change-added .vue-flow__edge-path {
+.dark .xy-flow__edge.change-added .xy-flow__edge-path {
   stroke: #40c1ac;
 }
 
-.dark .vue-flow__edge.change-changed .vue-flow__edge-path {
+.dark .xy-flow__edge.change-changed .xy-flow__edge-path {
   stroke: #908cfe;
 }
 
-.dark .vue-flow__edge.change-removed .vue-flow__edge-path {
+.dark .xy-flow__edge.change-removed .xy-flow__edge-path {
   stroke: #f6459d;
 }
 
@@ -121,7 +111,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vue-flow__edge.animated .vue-flow__edge-path,
+  .xy-flow__edge.animated .xy-flow__edge-path,
   .legend-flow {
     animation: none;
   }

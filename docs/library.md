@@ -25,20 +25,20 @@ an adapted copy and moved back here, so improvements to a copy are welcome upstr
 ## Drawing a diagram
 
 ```ts
-import { architectureGrid, nodeSize, parseDiagram, roundedPath, scene } from "./diagram";
+import { architectureGrid, nodeSize, parseDiagram, roundedPath, scene } from './diagram'
 
 const diagram = parseDiagram(
-  "# layout: architecture\napi: API\ndb: Orders DB [db]\napi -> db: SQL\n",
-);
+  '# layout: architecture\napi: API\ndb: Orders DB [db]\napi -> db: SQL\n',
+)
 const { layout, edges } = scene(diagram, (extra) => architectureGrid(diagram, 48, extra), {
   // Optional: measure label text with your font instead of the built-in estimate.
   labelWidth: (text) => canvasContext.measureText(text).width + 12,
-});
+})
 for (const [id, [x, y]] of Object.entries(layout.positions)) {
   // A node box at x, y of nodeSize.width × nodeSize.height.
 }
 for (const { id, points, label } of edges) {
-  const d = roundedPath(points);
+  const d = roundedPath(points)
   // label?.text centered at label.at, label.width × labelHeight; a leader runs from label.at down
   // to label.routeY when they differ.
 }

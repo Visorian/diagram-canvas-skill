@@ -1,47 +1,61 @@
 <script lang="ts">
-import type { Note } from "./diagram/notes";
+import type { Note } from './diagram/notes'
 
 // Small inline form on the canvas; `kind` adds the note/question toggle.
 export interface PromptRequest {
-  x: number;
-  y: number;
-  title: string;
-  placeholder: string;
-  initial?: string;
-  kind?: Note["kind"];
+  x: number
+  y: number
+  title: string
+  placeholder: string
+  initial?: string
+  kind?: Note['kind']
   // What Enter does, "save" by default.
-  action?: string;
-  submit: (text: string, kind: Note["kind"], tag: string) => void;
+  action?: string
+  submit: (text: string, kind: Note['kind'], tag: string) => void
 }
 </script>
 
 <script setup lang="ts">
-import { onMounted, ref, useTemplateRef } from "vue";
-import TagSelect from "./TagSelect.vue";
+import { onMounted, ref, useTemplateRef, watch } from 'vue'
 
-const { request } = defineProps<{ request: PromptRequest }>();
-const emit = defineEmits<{ close: [] }>();
-const text = ref(request.initial ?? "");
-const kind = ref<Note["kind"]>(request.kind ?? "note");
-const tag = ref("");
-const root = useTemplateRef("root");
-const input = useTemplateRef("input");
+import TagSelect, { useHasTags } from './TagSelect.vue'
 
-onMounted(() => input.value?.select());
+const { request } = defineProps<{ request: PromptRequest }>()
+const emit = defineEmits<{ close: [] }>()
+const text = ref('')
+const kind = ref<Note['kind']>('note')
+const tag = ref('')
+const hasTags = useHasTags()
+// Every request starts with its own text and kind.
+watch(
+  () => request,
+  ({ initial, kind: requested }) => {
+    text.value = initial ?? ''
+    kind.value = requested ?? 'note'
+    tag.value = ''
+  },
+  { immediate: true },
+)
+const root = useTemplateRef('root')
+const input = useTemplateRef('input')
+
+onMounted(() => input.value?.select())
 
 function submit() {
-  request.submit(text.value.trim(), kind.value, tag.value);
-  emit("close");
+  request.submit(text.value.trim(), kind.value, tag.value)
+  emit('close')
 }
 
-function setKind(next: Note["kind"]) {
-  kind.value = next;
-  input.value?.focus();
+function setKind(next: Note['kind']) {
+  kind.value = next
+  input.value?.focus()
 }
 
 function onFocusout(event: FocusEvent) {
-  const next = event.relatedTarget;
-  if (!(next instanceof Node && root.value?.contains(next))) emit("close");
+  const next = event.relatedTarget
+  if (!(next instanceof Node && root.value?.contains(next))) {
+    emit('close')
+  }
 }
 </script>
 
@@ -56,7 +70,7 @@ function onFocusout(event: FocusEvent) {
   >
     <p class="muted truncate text-xs">{{ request.title }}</p>
     <input ref="input" v-model="text" class="field" :placeholder="request.placeholder" />
-    <TagSelect v-if="request.kind && kind === 'question'" v-model="tag" />
+    <TagSelect v-if="request.kind && kind === 'question' && hasTags" v-model="tag" />
     <div class="flex items-center justify-between gap-2">
       <div v-if="request.kind" class="segmented shrink-0" role="radiogroup">
         <button
@@ -73,7 +87,7 @@ function onFocusout(event: FocusEvent) {
         </button>
       </div>
       <span class="muted ml-auto whitespace-nowrap text-xs"
-        >Enter to {{ request.action ?? "save" }}</span
+        >Enter to {{ request.action ?? 'save' }}</span
       >
     </div>
   </form>

@@ -1,59 +1,67 @@
 <script setup lang="ts" generic="T extends string">
 // In-page dropdown: native <select> popups render outside the page and open offset in embedded previews.
-import { computed, nextTick, ref, useId, useTemplateRef } from "vue";
+import { computed, nextTick, ref, useId, useTemplateRef } from 'vue'
 
-const model = defineModel<T>({ required: true });
+const model = defineModel<T>({ required: true })
 const { options, label } = defineProps<{
-  options: readonly { value: T; label: string; color?: string }[];
-  label: string;
-}>();
+  options: readonly { value: T; label: string; color?: string }[]
+  label: string
+}>()
 
-const id = useId();
-const open = ref(false);
-const active = ref(0);
-const root = useTemplateRef("root");
-const button = useTemplateRef("button");
-const list = useTemplateRef("list");
-const selected = computed(() => options.find((option) => option.value === model.value));
+const id = useId()
+const open = ref(false)
+const active = ref(0)
+const root = useTemplateRef('root')
+const button = useTemplateRef('button')
+const list = useTemplateRef('list')
+const selected = computed(() => options.find((option) => option.value === model.value))
 
 async function show() {
   active.value = Math.max(
     0,
     options.findIndex((option) => option.value === model.value),
-  );
-  open.value = true;
-  await nextTick();
-  list.value?.focus();
+  )
+  open.value = true
+  await nextTick()
+  list.value?.focus()
 }
 
 function choose(value: T) {
-  model.value = value;
-  open.value = false;
-  button.value?.focus();
+  model.value = value
+  open.value = false
+  button.value?.focus()
 }
 
 function onKeydown(event: KeyboardEvent) {
-  const last = options.length - 1;
+  const last = options.length - 1
   const moves: Record<string, number> = {
     ArrowDown: Math.min(active.value + 1, last),
     ArrowUp: Math.max(active.value - 1, 0),
     Home: 0,
     End: last,
-  };
-  const option = options[active.value];
-  if (event.key in moves) active.value = moves[event.key] ?? active.value;
-  else if ((event.key === "Enter" || event.key === " ") && option) choose(option.value);
-  else if (event.key === "Escape" || event.key === "Tab") {
-    open.value = false;
-    if (event.key === "Escape") button.value?.focus();
-    return;
-  } else return;
-  event.preventDefault();
+  }
+  const option = options[active.value]
+  if (event.key in moves) {
+    active.value = moves[event.key] ?? active.value
+  } else if ((event.key === 'Enter' || event.key === ' ') && option) {
+    choose(option.value)
+  } else if (event.key === 'Escape' || event.key === 'Tab') {
+    open.value = false
+    if (event.key === 'Escape') {
+      button.value?.focus()
+    }
+    return
+  } else {
+    return
+  }
+  event.preventDefault()
 }
 
 function onFocusout(event: FocusEvent) {
-  const next = event.relatedTarget;
-  if (!(next instanceof Node && root.value?.contains(next))) open.value = false;
+  const next = event.relatedTarget
+  if (!(next instanceof Node && root.value?.contains(next))) {
+    open.value = false
+  }
 }
 </script>
 

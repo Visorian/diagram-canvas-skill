@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { Kind } from "./diagram/format";
-import { kindStyles } from "./kinds";
+import type { Kind } from './diagram/format'
+import { kindStyles } from './kinds'
 
-defineProps<{ kind: Kind }>();
+defineProps<{ kind: Kind }>()
 </script>
 
 <template>

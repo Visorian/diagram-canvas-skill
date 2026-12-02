@@ -1,26 +1,26 @@
 <script setup lang="ts">
-import { nextTick, ref, useTemplateRef } from "vue";
+import { nextTick, ref, useTemplateRef } from 'vue'
 
-const open = ref(false);
-const panel = useTemplateRef("panel");
+const open = ref(false)
+const panel = useTemplateRef('panel')
 
 const gestures = [
-  ["Double-click", "Add a note"],
-  ["Right-click", "More actions"],
-  ["Drag from a dot", "Connect"],
-  ["N / Q", "Note / question"],
-  ["M", "Mark or unmark"],
-  ["F2", "Rename or label"],
-  ["Del", "Delete"],
-  ["Esc", "Close or deselect"],
-  ["V", "Switch between compared versions"],
-] as const;
+  ['Double-click', 'Add a note'],
+  ['Right-click', 'More actions'],
+  ['Drag from a dot', 'Connect'],
+  ['N / Q', 'Note / question'],
+  ['M', 'Mark or unmark'],
+  ['F2', 'Rename or label'],
+  ['Del', 'Delete'],
+  ['Esc', 'Close or deselect'],
+  ['V', 'Switch between compared versions'],
+] as const
 
 async function toggle() {
-  open.value = !open.value;
+  open.value = !open.value
   if (open.value) {
-    await nextTick();
-    panel.value?.focus();
+    await nextTick()
+    panel.value?.focus()
   }
 }
 </script>
