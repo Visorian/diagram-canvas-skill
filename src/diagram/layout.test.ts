@@ -205,6 +205,29 @@ test("in a flow, an outer group's box holds its own nodes and the boxes of its g
   assert.ok(inside({ x, y, ...nodeSize }, box('region')))
 })
 
+test('an outer group around only one group still surrounds its box', () => {
+  const source = '[[region: Region]]\n[hub: Hub]\na: A\nb: B\na -> b\n'
+  for (const layout of ['', '# layout: architecture\n']) {
+    const { groups } = autoLayout(parseDiagram(layout + source))
+    const box = (id: string) => groups.find((group) => group.id === id)!.box
+    const region = box('region')
+    const hub = box('hub')
+    assert.deepEqual(
+      groups.map(({ id }) => id),
+      ['region', 'hub'],
+      `${layout}outer groups come first`,
+    )
+    assert.ok(
+      inside(hub, region) &&
+        hub.x > region.x &&
+        hub.y > region.y &&
+        hub.x + hub.width < region.x + region.width &&
+        hub.y + hub.height < region.y + region.height,
+      `${layout}region's box surrounds hub's`,
+    )
+  }
+})
+
 const architecture = [
   '# layout: architecture',
   '[[region-a: Region A]]',
