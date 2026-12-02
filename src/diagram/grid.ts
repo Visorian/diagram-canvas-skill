@@ -61,9 +61,11 @@ export interface Extra {
   horizontal?: readonly number[]
 }
 
-// A group box around the cells from the first to the last column and row.
+// A group box around the cells from the first to the last column and row, inside the box of the
+// outer group `parent`.
 interface Span {
   id: string
+  parent?: string
   columns: [number, number]
   rows: [number, number]
 }
@@ -92,11 +94,16 @@ const covers = ([first, last]: [number, number], index: number) => first <= inde
 
 const across = (axis: 'columns' | 'rows') => (axis === 'columns' ? 'rows' : 'columns')
 
-const contains = (outer: Span, inner: Span) =>
+const within = (outer: Span, inner: Span) =>
   outer.columns[0] <= inner.columns[0] &&
   inner.columns[1] <= outer.columns[1] &&
   outer.rows[0] <= inner.rows[0] &&
   inner.rows[1] <= outer.rows[1]
+
+// Of two boxes around the same cells, such as an outer group and the only group it holds, the outer
+// group holds the other.
+const contains = (outer: Span, inner: Span) =>
+  within(outer, inner) && (inner.parent === outer.id || !within(inner, outer))
 
 // Every gap holds the borders of the boxes that end before it and start after it, nested ones next
 // to each other, with the channel between them. It holds as many borders as any one row (or column)
@@ -377,7 +384,7 @@ export function flowGrid(diagram: Diagram, extra: Extra = {}): AutoLayout {
     const last = held.at(-1)
     return first === undefined || last === undefined
       ? []
-      : [{ id: group.id, columns: [first, last], rows: allRows }]
+      : [{ id: group.id, parent: group.parent, columns: [first, last], rows: allRows }]
   })
   const grid = table(
     columns.map(() => columnWidth),
@@ -454,6 +461,7 @@ export function architectureGrid(diagram: Diagram, gap = 48, extra: Extra = {}):
       if (id !== undefined) {
         spans.push({
           id,
+          parent: band.id,
           columns: [column, column + width - 1],
           rows: [rowCount, rowCount + rows - 1],
         })
@@ -523,7 +531,7 @@ export function sequenceGrid(diagram: Diagram): AutoLayout {
     const last = held.at(-1)
     return first === undefined || last === undefined
       ? []
-      : [{ id: group.id, columns: [first, last], rows: [0, rowCount - 1] }]
+      : [{ id: group.id, parent: group.parent, columns: [first, last], rows: [0, rowCount - 1] }]
   })
   const grid = table(
     diagram.nodes.map(() => nodeSize.width),
