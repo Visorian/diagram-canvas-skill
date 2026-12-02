@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.8.0](https://github.com/Visorian/diagram-canvas-skill/compare/v1.7.1...v1.8.0) (2026-12-02)
+
+
+### Features
+
+* share label placement and comparison layout as a copyable diagram library ([#23](https://github.com/Visorian/diagram-canvas-skill/issues/23)) ([e6f3fb7](https://github.com/Visorian/diagram-canvas-skill/commit/e6f3fb70710fa850f3d3b78c6e05f0a9b0489a2d))
+
+
+### Bug Fixes
+
+* leave edges to empty groups out of the layered flow layout ([#37](https://github.com/Visorian/diagram-canvas-skill/issues/37)) ([4efbea8](https://github.com/Visorian/diagram-canvas-skill/commit/4efbea8e437287a3a875b7ce115df7198c46e4f8)), closes [#34](https://github.com/Visorian/diagram-canvas-skill/issues/34)
+* let an outer group hold its only group in the auto layout ([#36](https://github.com/Visorian/diagram-canvas-skill/issues/36)) ([5ce0a4b](https://github.com/Visorian/diagram-canvas-skill/commit/5ce0a4b7c0029cc71a464310b78c7e5eba39cd17)), closes [#33](https://github.com/Visorian/diagram-canvas-skill/issues/33)
+
 ## [1.7.1](https://github.com/Visorian/diagram-canvas-skill/compare/v1.7.0...v1.7.1) (2026-10-05)
 
 
