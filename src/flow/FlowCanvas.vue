@@ -258,7 +258,10 @@ provide(flowKey, {
     unselectNodesAndEdges: () => {
       // The app owns the selection, which stays while another node is dragged.
     },
-    updateNodePositions: (items) => {
+    updateNodePositions: (items, moving) => {
+      // A drag ends with `moving` false, also when xyflow aborts it without a stop, e.g. when a
+      // second finger touches the screen.
+      dragging = moving === true
       const next = new Map(dragged.value)
       for (const [id, { position }] of items) {
         next.set(id, { ...position })
