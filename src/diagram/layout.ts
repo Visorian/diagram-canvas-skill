@@ -62,16 +62,19 @@ function backEdgesByOrder(diagram: Diagram) {
 
 // Keys get a prefix because graphlib stores nodes in a plain object, which would move numeric ids to
 // the front. Parallel edges are edges of their own for dagre, named by their id; loops aren't
-// layered at all.
+// layered at all. Without grouped nodes no group gets a box, as in the flow grid, so edges from or
+// to a group have nothing to attach to and are left out.
 function layeredLayout(diagram: Diagram): AutoLayout {
-  const isBack = backEdgesByOrder(diagram)
+  const ids = new Set(diagram.nodes.map((node) => node.id))
+  const edges = diagram.edges.filter((edge) => ids.has(edge.source) && ids.has(edge.target))
+  const isBack = backEdgesByOrder({ ...diagram, edges })
   const graph = new graphlib.Graph<GraphLabel, NodeLabel, EdgeLabel>({ multigraph: true })
   graph.setGraph({ rankdir: 'TB', nodesep: 48, ranksep: layerSeparation })
   for (const node of diagram.nodes) {
     graph.setNode(`n${node.id}`, { ...nodeSize })
   }
-  const loops = diagram.edges.filter((edge) => edge.source === edge.target)
-  const laidOut = diagram.edges
+  const loops = edges.filter((edge) => edge.source === edge.target)
+  const laidOut = edges
     .filter((edge) => edge.source !== edge.target)
     .map((edge) => {
       const back = isBack(edge)
