@@ -10,10 +10,9 @@ export interface GroupData {
 </script>
 
 <script setup lang="ts">
-import { Handle, Position, type NodeProps } from "@vue-flow/core";
 import { changeStyles } from "./changes";
 
-defineProps<NodeProps<GroupData>>();
+defineProps<{ data: GroupData }>();
 </script>
 
 <template>
@@ -29,8 +28,6 @@ defineProps<NodeProps<GroupData>>();
           : 'border-[#dcdcdc] dark:border-[#262437]'
     "
   >
-    <!-- Connections to the group attach here; it can't be connected by dragging. -->
-    <Handle type="target" :position="Position.Top" />
     <div
       class="flex h-10 items-center px-4"
       :class="
@@ -52,6 +49,5 @@ defineProps<NodeProps<GroupData>>();
         {{ changeStyles[data.change].name }}
       </span>
     </div>
-    <Handle type="source" :position="Position.Bottom" />
   </div>
 </template>

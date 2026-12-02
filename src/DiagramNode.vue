@@ -12,12 +12,11 @@ export interface NodeData extends DiagramNode {
 </script>
 
 <script setup lang="ts">
-import { Handle, Position, type NodeProps } from "@vue-flow/core";
 import KindIcon from "./KindIcon.vue";
 import { changeStyles } from "./changes";
 import { kindStyles } from "./kinds";
 
-defineProps<NodeProps<NodeData>>();
+defineProps<{ data: NodeData; selected?: boolean }>();
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 </script>
@@ -35,7 +34,6 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
       data.marked && 'outline-4 outline-solid outline-offset-4 outline-amber-400',
     ]"
   >
-    <Handle type="target" :position="Position.Top" />
     <KindIcon :kind="data.kind" />
     <span class="grid min-w-0">
       <span
@@ -69,6 +67,5 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
         </template>
       </span>
     </span>
-    <Handle type="source" :position="Position.Bottom" />
   </div>
 </template>

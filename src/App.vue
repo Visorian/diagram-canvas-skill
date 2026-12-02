@@ -2,21 +2,6 @@
 // `generic` makes vue-tsc type this SFC as a functional component that createVaporApp accepts
 // https://github.com/vuejs/language-tools/issues/5496
 import {
-  MarkerType,
-  VueFlow,
-  getRectOfNodes,
-  getTransformForBounds,
-  type Connection,
-  type Edge,
-  type EdgeMouseEvent,
-  type Node,
-  type NodeDragEvent,
-  type NodeMouseEvent,
-  type VueFlowStore,
-} from "@vue-flow/core";
-import "@vue-flow/core/dist/style.css";
-import "@vue-flow/core/dist/theme-default.css";
-import {
   computed,
   nextTick,
   onMounted,
@@ -29,16 +14,18 @@ import {
 } from "vue";
 import CanvasPrompt, { type PromptRequest } from "./CanvasPrompt.vue";
 import ContextMenu, { type MenuItem, type MenuRequest } from "./ContextMenu.vue";
-import DiagramEdgeView from "./DiagramEdge.vue";
-import DiagramGroupView from "./DiagramGroup.vue";
+import DiagramGroupView, { type GroupData } from "./DiagramGroup.vue";
 import DiagramTimeline from "./DiagramTimeline.vue";
-import DiagramNodeView from "./DiagramNode.vue";
+import DiagramNodeView, { type NodeData } from "./DiagramNode.vue";
 import CanvasLegend from "./CanvasLegend.vue";
 import HelpPopover from "./HelpPopover.vue";
 import NoteComposer from "./NoteComposer.vue";
 import NoteItem from "./NoteItem.vue";
 import SelectMenu from "./SelectMenu.vue";
 import { tagOption, tagsKey } from "./TagSelect.vue";
+import { routeEdge, type EdgeData } from "./edgeRoute";
+import FlowCanvas from "./flow/FlowCanvas.vue";
+import type { FlowApi, FlowEdge, FlowNode, Point } from "./flow/types";
 import { kindStyles } from "./kinds";
 import type { Change } from "./diagram/compare";
 import {
@@ -59,10 +46,10 @@ import { useDiagram } from "./diagram/useDiagram";
 import { embedded, readOnly } from "./mode";
 import { useTheme } from "./theme";
 
-interface Point {
-  x: number;
-  y: number;
-}
+type CanvasNode =
+  | (FlowNode<NodeData> & { type: "diagram" })
+  | (FlowNode<GroupData> & { type: "group" })
+  | (FlowNode<undefined> & { type: "timeline" });
 
 const { names, files, diagram, layout, open, apply, load, versions, versionAt, peek } =
   useDiagram();
@@ -83,7 +70,7 @@ function setSidebar(visible: boolean) {
 // `leaders` holds where the labels a comparison sets off their connections meet them.
 const auto = shallowRef<{ name: string; leaders?: Record<string, number> } & AutoLayout>();
 const selection = ref<string>();
-const flow = shallowRef<VueFlowStore>();
+const flow = shallowRef<FlowApi>();
 const canvas = useTemplateRef("canvas");
 const fileInput = useTemplateRef("fileInput");
 const sidebar = useTemplateRef("sidebar");
@@ -157,18 +144,19 @@ function onGrabEnd() {
 
 function revealAboveSheet(target: string) {
   const store = flow.value;
-  const node = store?.findNode(findEdge(target)?.source ?? target);
+  const id = findEdge(target)?.source ?? target;
+  const node = nodes.value.find((candidate) => candidate.id === id);
   const sheetTop = sidebar.value?.getBoundingClientRect().top;
   if (!store || !node || sheetTop === undefined) return;
-  const element = canvas.value?.querySelector(`.vue-flow__node[data-id="${node.id}"]`);
+  const element = canvas.value?.querySelector(`.xy-flow__node[data-id="${node.id}"]`);
   const rect = element?.getBoundingClientRect();
   if (rect && rect.top >= 0 && rect.bottom <= sheetTop) return;
   following = false;
-  const zoom = Math.max(store.viewport.value.zoom, 0.8);
+  const zoom = Math.max(store.viewport().zoom, 0.8);
   const sheetHeight = window.innerHeight - sheetTop;
-  void store.setCenter(
-    node.position.x + node.dimensions.width / 2,
-    node.position.y + node.dimensions.height / 2 + sheetHeight / 2 / zoom,
+  store.setCenter(
+    node.position.x + node.width / 2,
+    node.position.y + node.height / 2 + sheetHeight / 2 / zoom,
     { zoom, duration: 300 },
   );
 }
@@ -307,38 +295,28 @@ watch(
 );
 
 // The view fits the diagram, at most at 100%, into the canvas above the sheet that may cover it,
-// and fits again whenever either changes size, until the user moves the view. Vue Flow fits only
-// once on its own and up to 200%, so a new canvas stays hidden until it fits here.
+// and fits again whenever either changes size or nodes come or go, until the user moves the view.
+// A new canvas stays hidden until it fits.
 let following = true;
 const fitted = ref(false);
 watch(
   () => files.value?.name,
   () => (fitted.value = false),
 );
-function onInit(store: VueFlowStore) {
-  flow.value = store;
+function onInit(api: FlowApi) {
+  flow.value = api;
   fit();
   fitted.value = true;
 }
 function fit(duration = 0) {
   following = true;
-  const store = flow.value;
   const rect = canvas.value?.getBoundingClientRect();
-  const nodes = store?.getNodes.value ?? [];
-  if (!store || !rect || nodes.length === 0) return;
+  if (!flow.value || !rect) return;
   const sheetTop =
     small.matches && sidebarOpen.value ? sidebar.value?.getBoundingClientRect().top : undefined;
   const height = Math.min(rect.bottom, sheetTop ?? rect.bottom) - rect.top;
   if (rect.width <= 0 || height <= 0) return;
-  const viewport = getTransformForBounds(
-    getRectOfNodes(nodes),
-    rect.width,
-    height,
-    store.minZoom.value,
-    1,
-    0.1,
-  );
-  void store.setViewport(viewport, { duration });
+  flow.value.fitView({ padding: 0.1, maxZoom: 1, height, duration });
 }
 const resized = new ResizeObserver(() => {
   if (following) fit();
@@ -470,22 +448,20 @@ const positionOf = (id: string): Position => pins.value[id] ?? auto.value?.posit
 // Groups are boxes behind the nodes, outer ones behind the groups they hold, and a sequence's
 // timelines run behind the edges; both let clicks through to the pane. Their ids can't clash with
 // node ids, which have no colon.
-const background = { draggable: false, selectable: false, connectable: false, focusable: false };
 const flowId = (id: string) =>
   laidOut.value.groups.some((group) => group.id === id) ? `group:${id}` : id;
-const nodes = computed<Node[]>(() => [
+const nodes = computed<CanvasNode[]>(() => [
   ...groups.value.map(({ id, box }) => {
     const group = shown.value.groups.find((candidate) => candidate.id === id);
     return {
-      ...background,
       id: flowId(id),
-      type: "group",
+      type: "group" as const,
       position: { x: box.x, y: box.y },
       width: box.width,
       height: box.height,
       data: { label: group?.label ?? id, outer: group?.outer === true, change: changeOf(id) },
+      background: true,
       zIndex: group?.outer ? -2 : -1,
-      style: { pointerEvents: "none" as const },
     };
   }),
   ...shown.value.nodes.flatMap((node) => {
@@ -494,15 +470,14 @@ const nodes = computed<Node[]>(() => [
     const [x, y] = positionOf(node.id);
     return [
       {
-        ...background,
         id: `timeline:${node.id}`,
-        type: "timeline",
+        type: "timeline" as const,
         position: { x: x + nodeSize.width / 2 - 1, y: y + nodeSize.height },
         width: 2,
         height: length,
-        data: {},
+        data: undefined,
+        background: true,
         zIndex: -1,
-        style: { pointerEvents: "none" as const },
       },
     ];
   }),
@@ -511,8 +486,9 @@ const nodes = computed<Node[]>(() => [
     const entries = notesFor(node.id);
     return {
       id: node.id,
-      type: "diagram",
+      type: "diagram" as const,
       position: { x, y },
+      ...nodeSize,
       data: {
         ...node,
         marked: marks.value.has(node.id),
@@ -524,6 +500,11 @@ const nodes = computed<Node[]>(() => [
     };
   }),
 ]);
+watch(
+  () => nodes.value.map((node) => node.id).join(),
+  () => following && fit(),
+  { flush: "post" },
+);
 // Colors of the edge highlights in style.css.
 const changeColors: Record<Change, [light: string, dark: string]> = {
   added: ["#00a795", "#40c1ac"],
@@ -541,30 +522,28 @@ const parallelOffset = (edge: DiagramEdge) => {
   ).length;
   return ((edge.ordinal ?? 1) - 1 - (count - 1) / 2) * 16;
 };
-const edges = computed<Edge[]>(() =>
+const edges = computed<FlowEdge<EdgeData>[]>(() =>
   shown.value.edges.flatMap((edge) => {
     const [source, target] = [flowId(edge.source), flowId(edge.target)];
     if (!drawnIds.value.has(source) || !drawnIds.value.has(target)) return [];
     const id = edgeId(edge);
     const questioned = notesFor(id).some(isOpen);
     const change = changeOf(id);
-    const flowEdge = {
+    const flowEdge: FlowEdge<EdgeData> = {
       id,
       source,
       target,
       label: questioned ? `${edge.label} ?`.trim() : edge.label,
-      type: "diagram",
       data: {
         connection: auto.value?.connections[id],
         leader: auto.value?.leaders?.[id],
         step: auto.value?.steps?.[id],
         offset: parallelOffset(edge),
       },
-      // Vue Flow draws animated edges with flowing dashes, styled in style.css, like the changes.
+      // Animated edges have flowing dashes, styled in style.css, like the changes.
       animated: edge.animated === true,
       class: change ? `change-${change}` : "",
-      markerEnd: {
-        type: MarkerType.ArrowClosed,
+      marker: {
         color: change
           ? changeColors[change][dark.value ? 1 : 0]
           : edge.animated
@@ -573,26 +552,21 @@ const edges = computed<Edge[]>(() =>
               ? "#64748b"
               : "#94a3b8",
         // The arrow shape fills about a quarter of the marker box, scaled by the stroke width.
-        width: 20,
-        height: 20,
+        size: 20,
       },
-      labelBgPadding: [6, 3] as [number, number],
-      labelBgBorderRadius: 4,
       // Narrower than the default, so neighboring tracks don't catch each other's clicks.
       interactionWidth: 12,
       selected: selection.value === id,
-      // Vue Flow keeps previous values for omitted fields, so unmarked edges reset them explicitly.
-      style: {},
-      labelStyle: {},
     };
     if (!marks.value.has(id)) return [flowEdge];
     return [
-      Object.assign(flowEdge, {
+      {
+        ...flowEdge,
         style: { stroke: "#d97706", strokeWidth: 3 },
         // Marker size scales with stroke width, so this matches the unmarked arrows.
-        markerEnd: { type: MarkerType.ArrowClosed, color: "#d97706", width: 10, height: 10 },
-        labelStyle: { fill: dark.value ? "#fcd34d" : "#b45309", fontWeight: 600 },
-      }),
+        marker: { color: "#d97706", size: 10 },
+        labelStyle: { color: dark.value ? "#fcd34d" : "#b45309", fontWeight: 600 },
+      },
     ];
   }),
 );
@@ -634,7 +608,7 @@ function place({ x, y }: Point, size: { width: number; height: number }): Point 
 }
 
 function flowPosition(point: Point): Position | undefined {
-  const flowPoint = flow.value?.screenToFlowCoordinate(point);
+  const flowPoint = flow.value?.screenToFlow(point);
   if (!flowPoint) return undefined;
   return [
     Math.round(flowPoint.x - nodeSize.width / 2),
@@ -727,7 +701,7 @@ function updateNode(patch: Partial<DiagramNode>) {
 
 // The innermost group at `point`; groups come after the outer group that holds them.
 function groupAt(point: Point) {
-  const at = flow.value?.screenToFlowCoordinate(point);
+  const at = flow.value?.screenToFlow(point);
   if (!at) return undefined;
   return groups.value.findLast(
     ({ box }) =>
@@ -763,7 +737,7 @@ function focus(target: string) {
   const edge = findEdge(target);
   const ids = edge ? [edge.source, edge.target] : [target];
   following = false;
-  void flow.value?.fitView({ nodes: ids.map(flowId), duration: 300, maxZoom: 1.2, padding: 0.4 });
+  flow.value?.fitView({ ids: ids.map(flowId), duration: 300, maxZoom: 1.2, padding: 0.4 });
 }
 
 function elementMenu(target: string, point: Point): MenuItem[] {
@@ -829,42 +803,33 @@ function onElementMenu(target: string, event: MouseEvent | TouchEvent) {
   openMenu(event, elementMenu(target, eventPoint(event)));
 }
 
-function onElementDoubleClick({ event, ...element }: NodeMouseEvent | EdgeMouseEvent) {
-  const target = "node" in element ? element.node.id : element.edge.id;
+function onElementDoubleClick(target: string, event: MouseEvent) {
   selection.value = target;
   if (locked.value) return;
   clearTimeout(sheetTimer);
   promptNote(target, "note", eventPoint(event));
 }
 
-function onCanvasDoubleClick(event: MouseEvent) {
-  const onPane =
-    event.target instanceof Element && event.target.classList.contains("vue-flow__pane");
-  if (onPane && !locked.value) promptNote(undefined, "note", eventPoint(event));
+function onPaneDoubleClick(event: MouseEvent) {
+  if (!locked.value) promptNote(undefined, "note", eventPoint(event));
 }
 
-function onDragStop({ nodes: moved }: NodeDragEvent) {
+function onDragStop(moved: { id: string; position: Point }[]) {
   void apply(
-    moved.map((node) => ({
+    moved.map(({ id, position }) => ({
       type: "move",
-      id: node.id,
-      position: [Math.round(node.position.x), Math.round(node.position.y)],
+      id,
+      position: [Math.round(position.x), Math.round(position.y)],
     })),
   );
 }
 
-// The click that ends a connection drag lands on the pane; keep the new edge selected.
-let connected = false;
-
 function select(id?: string) {
-  const skip = id === undefined && connected;
-  connected = false;
-  if (!skip) selection.value = id;
+  selection.value = id;
 }
 
 // Connecting two nodes that are already connected adds a parallel edge.
-function onConnect({ source, target }: Connection) {
-  connected = true;
+function onConnect({ source, target }: { source: string; target: string }) {
   const ordinal =
     diagram.value.edges.filter((edge) => edge.source === source && edge.target === target).length +
     1;
@@ -929,50 +894,41 @@ function closePopovers() {
     @dragover.prevent
     @drop.prevent="onDrop"
   >
-    <div
-      ref="canvas"
-      class="relative flex-1 min-w-0"
-      @pointermove="trackPointer"
-      @dblclick="onCanvasDoubleClick"
-    >
-      <VueFlow
+    <div ref="canvas" class="relative flex-1 min-w-0" @pointermove="trackPointer">
+      <FlowCanvas
         v-if="ready"
         :key="files?.name"
         :nodes
         :edges
-        :class="[locked && 'read-only', !fitted && 'unfitted']"
-        :delete-key-code="null"
+        :route="routeEdge"
+        :class="!fitted && 'unfitted'"
         :nodes-draggable="!locked"
         :nodes-connectable="!locked"
-        :zoom-on-double-click="false"
         :min-zoom="0.2"
         @init="onInit"
-        @nodes-initialized="following && fit()"
-        @node-click="select($event.node.id)"
-        @edge-click="select($event.edge.id)"
+        @node-click="(id) => select(id)"
+        @edge-click="(id) => select(id)"
         @pane-click="select()"
         @node-double-click="onElementDoubleClick"
         @edge-double-click="onElementDoubleClick"
-        @node-context-menu="onElementMenu($event.node.id, $event.event)"
-        @edge-context-menu="onElementMenu($event.edge.id, $event.event)"
+        @pane-double-click="onPaneDoubleClick"
+        @node-context-menu="onElementMenu"
+        @edge-context-menu="onElementMenu"
         @pane-context-menu="openMenu($event, paneMenu(eventPoint($event)))"
         @move-start="onMoveStart"
         @node-drag-stop="onDragStop"
         @connect="onConnect"
       >
-        <template #node-diagram="props">
-          <DiagramNodeView v-bind="props" />
+        <template #node="{ node }">
+          <DiagramNodeView
+            v-if="node.type === 'diagram'"
+            :data="node.data"
+            :selected="node.selected"
+          />
+          <DiagramGroupView v-else-if="node.type === 'group'" :data="node.data" />
+          <DiagramTimeline v-else />
         </template>
-        <template #node-group="props">
-          <DiagramGroupView v-bind="props" />
-        </template>
-        <template #node-timeline>
-          <DiagramTimeline />
-        </template>
-        <template #edge-diagram="props">
-          <DiagramEdgeView v-bind="props" />
-        </template>
-      </VueFlow>
+      </FlowCanvas>
       <div v-else-if="readOnly && !files" class="grid h-full place-items-center p-6">
         <div class="grid max-w-sm gap-3 text-center text-sm">
           <h1 class="heading text-lg">Open a diagram</h1>

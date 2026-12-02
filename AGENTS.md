@@ -1,6 +1,6 @@
 # Diagram canvas skill
 
-This repo builds the diagram canvas: a Vue Flow app where a user and an agent iterate on
+This repo builds the diagram canvas: a Vue app on the xyflow core where a user and an agent iterate on
 architecture and workflow diagrams stored as plain text files.
 
 The diagram format and the agent workflow are documented in [`skills/diagram-canvas/SKILL.md`](skills/diagram-canvas/SKILL.md),
