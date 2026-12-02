@@ -68,6 +68,20 @@ test('a long edge keeps the x of its dummy nodes beside the nodes it passes', ()
   )
 })
 
+const withEmptyGroup = 'a: A\nb: B\nc: C\n[g: G]\na -> b\nb -> c\n'
+for (const { direction, edge, id } of [
+  { direction: 'to', edge: 'a -> g', id: 'a->g' },
+  { direction: 'from', edge: 'g -> c', id: 'g->c' },
+]) {
+  test(`without grouped nodes, an edge ${direction} an empty group is left out and moves nothing`, () => {
+    const expected = autoLayout(parseDiagram(withEmptyGroup)).positions
+    const laid = autoLayout(parseDiagram(`${withEmptyGroup}${edge}\n`))
+    assert.deepEqual(laid.positions, expected)
+    assert.deepEqual(laid.groups, [], 'the empty group gets no box')
+    assert.equal(laid.connections[id], undefined)
+  })
+}
+
 test('a back edge across layers leaves below its source and enters its target from above', () => {
   assertClearConnection(`${chain}d -> a\n`, 'back edge', 'd', 'a')
   const twoWay = `${chain}a -> d\nd -> a\n`
