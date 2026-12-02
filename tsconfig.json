@@ -1,15 +1,12 @@
 {
+  "extends": "@visorian/code-standards/tsconfig/strict.json",
   "compilerOptions": {
     "target": "ESNext",
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
-    "types": ["vite/client", "node"],
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "verbatimModuleSyntax": true,
+    "types": ["vite/client", "bun"],
     "noEmit": true,
-    "skipLibCheck": true,
     "allowImportingTsExtensions": true
   },
   "vueCompilerOptions": {

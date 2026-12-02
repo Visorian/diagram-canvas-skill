@@ -1,5 +1,5 @@
-import { runStatus } from "../server/status.ts";
+import { runStatus } from '../server/status.ts'
 
-const { text, failed } = await runStatus("diagrams");
-console.log(text);
-process.exitCode = failed ? 1 : 0;
+const { text, failed } = await runStatus('diagrams')
+console.log(text)
+process.exitCode = failed ? 1 : 0

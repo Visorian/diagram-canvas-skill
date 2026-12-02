@@ -1,18 +1,18 @@
 <script lang="ts">
-import type { Change } from "./diagram/compare";
+import type { Change } from './diagram/compare'
 
 export interface GroupData {
-  label: string;
-  outer: boolean;
+  label: string
+  outer: boolean
   // Against the compared version, while comparing.
-  change?: Change;
+  change?: Change
 }
 </script>
 
 <script setup lang="ts">
-import { changeStyles } from "./changes";
+import { changeStyles } from './changes'
 
-defineProps<{ data: GroupData }>();
+defineProps<{ data: GroupData }>()
 </script>
 
 <template>

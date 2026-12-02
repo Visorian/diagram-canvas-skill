@@ -1,44 +1,47 @@
 <script setup lang="ts">
-import { computed, inject, nextTick, ref, useTemplateRef } from "vue";
-import type { Op } from "./diagram/format";
-import type { Note } from "./diagram/notes";
-import { readOnly } from "./mode";
-import TagSelect, { tagsKey } from "./TagSelect.vue";
+import { computed, inject, nextTick, ref, useTemplateRef } from 'vue'
 
-const { note } = defineProps<{
-  note: Note;
+import type { Op } from './diagram/format'
+import type { Note } from './diagram/notes'
+import { readOnly } from './mode'
+import TagSelect, { tagsKey, useHasTags } from './TagSelect.vue'
+
+const { note, labelFor = null } = defineProps<{
+  note: Note
   // Shows the entry's target as a link, for lists that span the whole diagram.
-  labelFor?: (target: string) => string;
-}>();
-const emit = defineEmits<{ apply: [ops: Op[]]; select: [target: string] }>();
+  labelFor?: ((target: string) => string) | null
+}>()
+const emit = defineEmits<{ apply: [ops: Op[]]; select: [target: string] }>()
 
 // Splits `code` spans out of the text so they render as code.
+const codeSpan = /(`[^`]+`)/u
 const segments = (text: string) =>
-  text.split(/(`[^`]+`)/).map((part, index) => ({
+  text.split(codeSpan).map((part, index) => ({
     code: index % 2 === 1,
     text: index % 2 === 1 ? part.slice(1, -1) : part,
-  }));
+  }))
 
 const update = (patch: Partial<Note>) =>
-  emit("apply", [{ type: "update-note", note, next: { ...note, ...patch } }]);
-const tags = inject(tagsKey);
-const tagColor = computed(() => tags?.value.find(({ name }) => name === note.tag)?.color);
+  emit('apply', [{ type: 'update-note', note, next: { ...note, ...patch } }])
+const tags = inject(tagsKey)
+const hasTags = useHasTags()
+const tagColor = computed(() => tags?.value.find(({ name }) => name === note.tag)?.color)
 
 // Answering resolves the question; an empty answer just resolves it.
-const answering = ref(false);
-const draft = ref("");
-const answerInput = useTemplateRef("answerInput");
+const answering = ref(false)
+const draft = ref('')
+const answerInput = useTemplateRef('answerInput')
 
 async function startAnswer() {
-  draft.value = note.answer ?? "";
-  answering.value = true;
-  await nextTick();
-  answerInput.value?.focus();
+  draft.value = note.answer ?? ''
+  answering.value = true
+  await nextTick()
+  answerInput.value?.focus()
 }
 
 function saveAnswer() {
-  answering.value = false;
-  update({ answer: draft.value.trim() || undefined, done: true });
+  answering.value = false
+  update({ answer: draft.value.trim() || undefined, done: true })
 }
 </script>
 
@@ -50,7 +53,7 @@ function saveAnswer() {
       :class="note.done ? 'muted' : 'text-amber-700 dark:text-amber-300'"
       aria-hidden="true"
     >
-      {{ note.done ? "✓" : "?" }}
+      {{ note.done ? '✓' : '?' }}
     </span>
     <span v-else class="muted w-4 shrink-0 text-center" aria-hidden="true">•</span>
     <div class="grid min-w-0 flex-1 gap-1">
@@ -99,7 +102,7 @@ function saveAnswer() {
       </span>
       <div v-if="!readOnly" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
         <TagSelect
-          v-if="note.kind === 'question'"
+          v-if="note.kind === 'question' && hasTags"
           class="min-w-24 max-w-36"
           :model-value="note.tag ?? ''"
           @update:model-value="(tag) => update({ tag: tag || undefined })"

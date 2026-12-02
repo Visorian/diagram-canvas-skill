@@ -10,14 +10,17 @@
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
     "test": "bun test",
-    "lint": "oxlint --deny-warnings",
+    "lint": "bun run lint:ox && bun run lint:vue",
+    "lint:ox": "oxlint",
+    "lint:vue": "eslint --max-warnings 0 --cache --cache-location node_modules/.cache/eslint/ '**/*.vue'",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "check": "bun run fmt:check && bun run lint && bun run typecheck && bun run test && bun run diagrams && bun run build",
     "diagrams": "bun scripts/diagrams.ts",
     "build:canvas": "vite build --outDir dist/app && bun build server/canvas.ts --target=node --outfile skills/diagram-canvas/canvas.js && rm -r dist/app",
     "build:viewer": "vite build --mode viewer --outDir dist/viewer && mv dist/viewer/index.html dist/viewer.html && rm -r dist/viewer",
-    "install:skill": "bun run build && mkdir -p \"${CLAUDE_SKILLS_DIR:-$HOME/.claude/skills}/diagram-canvas\" && cp skills/diagram-canvas/* \"${CLAUDE_SKILLS_DIR:-$HOME/.claude/skills}/diagram-canvas/\""
+    "install:skill": "bun run build && mkdir -p \"${CLAUDE_SKILLS_DIR:-$HOME/.claude/skills}/diagram-canvas\" && cp skills/diagram-canvas/* \"${CLAUDE_SKILLS_DIR:-$HOME/.claude/skills}/diagram-canvas/\"",
+    "prepare": "if git rev-parse --git-dir >/dev/null 2>&1; then lefthook install; fi"
   },
   "dependencies": {
     "@dagrejs/dagre": "3.1.1",
@@ -25,15 +28,23 @@
     "vue": "3.6.0-rc.9"
   },
   "devDependencies": {
+    "@commitlint/cli": "21.2.4",
+    "@types/bun": "1.4.4",
     "@types/node": "26.6.2",
+    "@visorian/code-standards": "0.9.0",
     "@vitejs/plugin-vue": "6.0.9",
-    "oxfmt": "0.70.0",
-    "oxlint": "1.85.0",
-    "oxlint-tsgolint": "7.0.2002",
-    "typescript": "npm:typescript-native-bridge@6.0.3-bridge.17.tsgo.7.0.2",
+    "eslint": "10.15.0",
+    "lefthook": "2.2.3",
+    "oxfmt": "0.79.0",
+    "oxlint": "1.94.0",
+    "oxlint-tsgolint": "7.0.2008",
+    "typescript": "npm:typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2",
     "unocss": "66.10.5",
     "vite": "8.3.3",
-    "vue-tsc": "3.3.11"
+    "vue-tsc": "3.3.14"
+  },
+  "overrides": {
+    "typescript": "npm:typescript-native-bridge@6.0.3-bridge.19.tsgo.7.0.2"
   },
   "packageManager": "bun@1.4.4"
 }

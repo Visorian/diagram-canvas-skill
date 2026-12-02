@@ -1,35 +1,42 @@
 <script setup lang="ts">
-import { XYDrag, type XYDragInstance } from "@xyflow/system";
-import { computed, inject, onUnmounted, useTemplateRef, watchPostEffect } from "vue";
-import { flowId, flowKey, handlesOf, type FlowNode } from "./types";
+import { XYDrag } from '@xyflow/system'
+import type { XYDragInstance } from '@xyflow/system'
+import { computed, inject, onUnmounted, useTemplateRef, watchPostEffect } from 'vue'
 
-const props = defineProps<{ node: FlowNode }>();
-const flow = inject(flowKey)!;
-const element = useTemplateRef("element");
+import { flowId, flowKey, handlesOf } from './types'
+import type { FlowNode } from './types'
 
-const draggable = computed(() => !props.node.background && flow.draggable());
+const props = defineProps<{ node: FlowNode }>()
+defineSlots<{ default: () => unknown }>()
+const flow = inject(flowKey)
+if (!flow) {
+  throw new Error('FlowNode renders only inside FlowCanvas')
+}
+const element = useTemplateRef('element')
+
+const draggable = computed(() => !props.node.background && flow.draggable())
 const handles = computed(() =>
   !props.node.background && flow.connectable() ? handlesOf(props.node) : [],
-);
+)
 
 // xyflow's drag helper moves the node and pans near the canvas edges. Without it, dragging a node
 // pans the canvas, like dragging the pane.
-let drag: XYDragInstance | undefined;
+let drag: XYDragInstance | undefined
 watchPostEffect(() => {
-  const domNode = element.value;
+  const domNode = element.value
   if (domNode && draggable.value) {
     drag ??= XYDrag({
       getStoreItems: flow.dragStore,
       onDragStart: () => flow.dragStart(),
       onDragStop: (_event, items) => flow.dragStop(items),
-    });
-    drag.update({ domNode, nodeId: props.node.id, noDragClassName: "nodrag" });
+    })
+    drag.update({ domNode, nodeId: props.node.id, noDragClassName: 'nodrag' })
   } else {
-    drag?.destroy();
-    drag = undefined;
+    drag?.destroy()
+    drag = undefined
   }
-});
-onUnmounted(() => drag?.destroy());
+})
+onUnmounted(() => drag?.destroy())
 </script>
 
 <template>
